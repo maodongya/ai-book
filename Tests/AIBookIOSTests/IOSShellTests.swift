@@ -179,6 +179,14 @@ final class IOSShellTests: XCTestCase {
         XCTAssertEqual(IOSLayout.bottomTabSelectionIndicatorHeight, 2)
     }
 
+    @MainActor
+    func testButtonChromeUsesStyleTokens() {
+        BookStyleManager.shared.selectPreset(.classicStudy)
+        _ = IOSPaper.revision
+        XCTAssertGreaterThan(IOSPaper.buttonFill.description.count, 0)
+        XCTAssertGreaterThan(IOSPaper.buttonProminentText.description.count, 0)
+    }
+
     func testPhoneLandscapeIconsOnlyTabBarIC1() {
         if UIDevice.current.userInterfaceIdiom == .phone {
             XCTAssertTrue(IOSLayout.phoneLandscapeIconsOnlyTabBar(verticalSizeClass: .compact))

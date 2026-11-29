@@ -108,6 +108,7 @@ struct IOSExplanationPage: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .iosSegmentedControlTint()
                 .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
                 .padding(.top, IOSLayout.statusBannerTopPadding)
             }
@@ -121,9 +122,9 @@ struct IOSExplanationPage: View {
         } label: {
             Label(BookL10n.string(key), systemImage: comparing ? "rectangle.split.2x1.fill" : "rectangle.split.2x1")
                 .font(.subheadline.weight(.medium))
+                .foregroundStyle(IOSPaper.buttonBorderedLabel)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(IOSPaper.ink)
+        .iosInkBorderedButtonStyle()
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
         .padding(.top, IOSLayout.statusBannerTopPadding)
@@ -176,7 +177,9 @@ struct IOSExplanationPage: View {
                 service.explain(document: document, settings: settings, selectionOnly: false, followUp: followUp)
                 followUp = "" // 发出去就清掉输入
             }
-                .disabled(followUp.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !settings.isReady || service.running)
+            .foregroundStyle(IOSPaper.buttonBorderedLabel)
+            .iosInkBorderedButtonStyle()
+            .disabled(followUp.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !settings.isReady || service.running)
         }
         .padding(IOSLayout.chromeVerticalPadding)
     }

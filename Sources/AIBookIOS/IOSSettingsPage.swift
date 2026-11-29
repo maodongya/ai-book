@@ -37,6 +37,7 @@ struct IOSSettingsPage: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .iosSegmentedControlTint()
                 .padding(.horizontal, IOSLayout.bodyHorizontalPadding)
                 .padding(.vertical, IOSLayout.bodyTextTopPadding)
                 Form {

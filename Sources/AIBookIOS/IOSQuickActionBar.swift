@@ -31,8 +31,7 @@ struct IOSQuickActionButton: View {
         Button(action: action) {
             quickActionLabel
         }
-        .buttonStyle(.bordered)
-        .tint(IOSPaper.ink)
+        .iosInkBorderedButtonStyle()
         .disabled(disabled)
         .modifier(IOSEmptyStateMinHitHeight(height: minHitHeight))
     }

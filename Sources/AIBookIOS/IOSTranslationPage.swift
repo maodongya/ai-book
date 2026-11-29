@@ -38,6 +38,7 @@ struct IOSTranslationPage: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .iosSegmentedControlTint()
                     .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
                     .padding(.top, IOSLayout.statusBannerTopPadding)
                 }
@@ -46,9 +47,9 @@ struct IOSTranslationPage: View {
                 } label: {
                     Label(BookL10n.string("translation.tableCompare"), systemImage: comparing ? "rectangle.split.2x1.fill" : "rectangle.split.2x1")
                         .font(.subheadline.weight(.medium))
+                        .foregroundStyle(IOSPaper.buttonBorderedLabel)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(IOSPaper.ink)
+                .iosInkBorderedButtonStyle()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
                 .padding(.top, IOSLayout.statusBannerTopPadding)

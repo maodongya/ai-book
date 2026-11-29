@@ -45,8 +45,7 @@ struct IOSMicButton: View {
                 .foregroundStyle(IOSPaper.ink)
                 .frame(minWidth: 44, minHeight: 20)
         }
-        .buttonStyle(.bordered)
-        .tint(IOSPaper.ink)
+        .iosInkBorderedButtonStyle()
         .simultaneousGesture(holdToTalkGesture)
         .accessibilityLabel(BookL10n.string("operation.mic.help"))
     }

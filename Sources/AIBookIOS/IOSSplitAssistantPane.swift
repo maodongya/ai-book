@@ -16,6 +16,7 @@ struct IOSSplitAssistantPane<Translation: View, Explanation: View>: View {
                 Text(BookL10n.string("target.translation")).tag(IOSPage.translation)
             }
             .pickerStyle(.segmented)
+            .iosSegmentedControlTint()
             .padding(.horizontal, IOSLayout.chromeHorizontalPadding)
             .padding(.vertical, IOSLayout.statusBannerTopPadding)
             Group {

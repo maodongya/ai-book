@@ -51,8 +51,7 @@ struct IOSBookLanguageSettings: View {
                     }
                     onChange()
                 }
-                .buttonStyle(.bordered)
-                .tint(selected ? IOSPaper.ink : IOSPaper.inkMuted)
+                .modifier(IOSLanguageChipButtonStyle(selected: selected))
             }
         }
     }

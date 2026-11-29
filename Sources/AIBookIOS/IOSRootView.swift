@@ -510,10 +510,10 @@ struct IOSRootView: View {
                     speaker.pause() // 先停住，不丢掉进度
                 }
             }
-            .buttonStyle(.borderedProminent)
-            .tint(IOSPaper.ink)
+            .iosProminentButtonStyle()
             Button(BookL10n.string("action.stop")) { speaker.stop() } // 结束这一次朗读
-                .buttonStyle(.bordered)
+                .foregroundStyle(IOSPaper.buttonBorderedLabel)
+                .iosInkBorderedButtonStyle()
         }
         .padding(.horizontal, IOSLayout.chromeHorizontalPadding)
         .padding(.vertical, IOSLayout.chromeVerticalPadding)

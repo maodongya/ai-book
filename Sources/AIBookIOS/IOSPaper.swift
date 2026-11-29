@@ -54,4 +54,13 @@ enum IOSPaper {
     static var titleFont: Font { tokens.typography.titleFont }
     /// 风格 revision，body 里读一下可触发重绘。
     static var revision: String { styleSource?.revision ?? "-" }
+
+    /// 描边按钮 tint；与正文墨一致。
+    static var buttonBorderTint: Color { ink }
+    /// 描边按钮标签色。
+    static var buttonBorderedLabel: Color { ink }
+    /// Mac 令牌实心按钮底（勿用 `ink` 作 prominent tint）。
+    static var buttonFill: Color { tokens.colors.buttonFill }
+    /// 实心按钮上的字色。
+    static var buttonProminentText: Color { tokens.colors.buttonProminentText }
 }
