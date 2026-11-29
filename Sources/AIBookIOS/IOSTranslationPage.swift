@@ -7,7 +7,9 @@ struct IOSTranslationPage: View {
     @ObservedObject var settings: IOSModelSettings
     @ObservedObject var service: IOSReadingService
     @ObservedObject var speaker: IOSSpeaker
+    @ObservedObject private var styleManager = BookStyleManager.shared
     var showsPageMenu = false
+    var inSplitColumn = false
     @State private var comparing = false
 
     private var compareData: (pairs: [(source: String, other: String)], usesAlignment: Bool) {
@@ -19,6 +21,8 @@ struct IOSTranslationPage: View {
     }
 
     var body: some View {
+        let _ = styleManager.revision
+        let typography = styleManager.tokens.typography
         VStack(spacing: 0) {
             IOSPageHeading(titleKey: "target.translation")
             if document.translation.isEmpty {
@@ -34,8 +38,8 @@ struct IOSTranslationPage: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
+                    .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
+                    .padding(.top, IOSLayout.statusBannerTopPadding)
                 }
                 Button {
                     comparing.toggle() // 对照留在页顶
@@ -46,14 +50,14 @@ struct IOSTranslationPage: View {
                 .buttonStyle(.borderedProminent)
                 .tint(IOSPaper.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
+                .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
+                .padding(.top, IOSLayout.statusBannerTopPadding)
                 if comparing, document.translationAlignment?.isStale == true {
                     Text(BookL10n.string("vm.align.stale"))
                         .font(.footnote)
                         .foregroundStyle(IOSPaper.inkMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
                 }
                 if comparing {
                     IOSCompareList(
@@ -81,13 +85,17 @@ struct IOSTranslationPage: View {
                         }
                     )
                 } else {
-                    TextEditor(text: Binding(
-                        get: { document.translation },
-                        set: { document.storeTranslation($0) } // 改字写回当前语言
-                    ))
-                    .foregroundStyle(IOSPaper.ink)
-                    .scrollContentBackground(.hidden)
-                    .padding(20)
+                    IOSBodyScrollEditor(
+                        text: Binding(
+                            get: { document.translation },
+                            set: { document.storeTranslation($0) }
+                        ),
+                        typography: typography,
+                        ink: IOSPaper.uiInk
+                    )
+                    .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
+                    .padding(.vertical, IOSLayout.bodyTextTopPadding)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
             }
         }
@@ -120,7 +128,7 @@ struct IOSTranslationPage: View {
                     .font(.footnote)
                     .foregroundStyle(IOSPaper.inkMuted)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
+                    .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
             }
             Spacer()
         }

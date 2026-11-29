@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// iOS 纸色与墨色。在 Mac 令牌上略加深对比，阅读更轻松。
 @MainActor
@@ -26,6 +27,10 @@ enum IOSPaper {
     static var ink: Color {
         IOSColorContrast.ink(tokens.colors.ink, darkScheme: darkScheme)
     }
+    /// 正文墨（UIKit 正文绘制）。
+    static var uiInk: UIColor {
+        UIColor(ink)
+    }
     /// 次要说明。
     static var inkMuted: Color {
         IOSColorContrast.inkMuted(tokens.colors.inkMuted, darkScheme: darkScheme)
@@ -40,7 +45,8 @@ enum IOSPaper {
     }
     /// 面板与纸面分隔线。
     static var panelBorder: Color {
-        tokens.colors.menuPanelBorder.opacity(darkScheme ? 0.55 : 0.72)
+        let opacity = darkScheme ? IOSLayout.panelBorderOpacityDark : IOSLayout.panelBorderOpacityLight
+        return tokens.colors.menuPanelBorder.opacity(opacity)
     }
     /// 阅读正文字体。
     static var readingFont: Font { tokens.typography.readingFont }

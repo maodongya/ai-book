@@ -9,29 +9,43 @@ struct IOSQuickActionBar<Actions: View>: View {
             HStack(spacing: 8) {
                 actions()
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, IOSLayout.chromeHorizontalPadding)
+            .padding(.vertical, IOSLayout.chromeVerticalPadding)
         }
         .iosPanelChrome(edge: .top)
     }
 }
 
-/// 底栏胶囊按钮，标签完整显示不被截断。
+/// 底栏与顶栏共用：`.bordered` + 墨色 tint（阶段 B3）。
 struct IOSQuickActionButton: View {
     let titleKey: String
+    var systemImage: String?
     var disabled = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
+            quickActionLabel
+        }
+        .buttonStyle(.bordered)
+        .tint(IOSPaper.ink)
+        .disabled(disabled)
+    }
+
+    @ViewBuilder
+    private var quickActionLabel: some View {
+        if let systemImage {
+            Label(BookL10n.string(titleKey), systemImage: systemImage)
+                .font(.subheadline)
+                .foregroundStyle(IOSPaper.ink)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+        } else {
             Text(BookL10n.string(titleKey))
                 .font(.subheadline)
                 .foregroundStyle(IOSPaper.ink) // 与书页墨色一致，不用系统蓝
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false) // 按文案定宽
         }
-        .buttonStyle(.bordered)
-        .tint(IOSPaper.ink)
-        .disabled(disabled)
     }
 }

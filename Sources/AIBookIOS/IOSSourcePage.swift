@@ -11,6 +11,8 @@ struct IOSSourcePage: View {
     @ObservedObject var speaker: IOSSpeaker
     @ObservedObject private var styleManager = BookStyleManager.shared // 正文字号跟 Mac 偏好
     var showsPageMenu = false
+    /// 宽屏并排时左栏用较窄列内边距。
+    var inSplitColumn = false
 
     var body: some View {
         let _ = styleManager.revision // 切预设时编辑器墨色与字号一起变
@@ -24,8 +26,8 @@ struct IOSSourcePage: View {
                     .font(.footnote)
                     .foregroundStyle(IOSPaper.inkMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 8)
+                    .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
+                    .padding(.top, IOSLayout.statusBannerTopPadding)
             }
             editor // 空白页也能输入
         }
@@ -80,7 +82,7 @@ struct IOSSourcePage: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, IOSLayout.pageTitleHorizontalPadding)
+        .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
         .padding(.top, IOSLayout.pageTitleTopPadding)
     }
     /// 还没打开书时，打开文件仍留在编辑器上方。
@@ -95,25 +97,29 @@ struct IOSSourcePage: View {
             }
             .buttonStyle(.bordered)
         }
-        .padding(.top, 12)
+        .padding(.top, IOSLayout.bodyTextTopPadding)
     }
 
     /// 可编辑正文。选中后才出现上面的三条。
     private var editor: some View {
         let typography = styleManager.tokens.typography
-        return IOSSourceEditor(
-            text: Binding(
-                get: { document.source },
-                set: { document.editSource($0) } // 改字就标未保存
-            ),
-            ink: UIColor(styleManager.tokens.colors.ink),
-            bodyFont: typography.uiFont(size: typography.readingSize)
-        ) { selected in
-            document.selection = selected // 选区浮出讲解和翻译
+        let horizontal = IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn)
+        return GeometryReader { geo in
+            IOSSourceEditor(
+                text: Binding(
+                    get: { document.source },
+                    set: { document.editSource($0) } // 改字就标未保存
+                ),
+                typography: typography,
+                ink: IOSPaper.uiInk
+            ) { selected in
+                document.selection = selected // 选区浮出讲解和翻译
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity) // 空白时也占满，才能点进去打字
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, horizontal)
+        .padding(.top, IOSLayout.bodyTextTopPadding)
     }
 
     /// 选区条：与底栏快捷按钮同墨色描边样式。

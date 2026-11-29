@@ -16,7 +16,7 @@ struct IOSMicButton: View {
             micIcon
         case .readingChrome:
             VStack(alignment: .trailing, spacing: 4) {
-                micIcon
+                readingChromeMic
                 if voice.holding || !voice.heard.isEmpty {
                     Text(voice.holding ? BookL10n.string("operation.listening") : voice.heard)
                         .font(.caption)
@@ -33,13 +33,29 @@ struct IOSMicButton: View {
             .foregroundStyle(IOSPaper.ink)
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        if !voice.holding { voice.beginHold() }
-                    }
-                    .onEnded { _ in voice.endHold() }
-            )
+            .gesture(holdToTalkGesture)
             .accessibilityLabel(BookL10n.string("operation.mic.help"))
+    }
+
+    /// 阅读顶栏：与 `IOSQuickActionButton` 同系 bordered 胶囊。
+    private var readingChromeMic: some View {
+        Button(action: {}) {
+            Image(systemName: voice.holding ? "mic.fill" : "mic")
+                .font(.subheadline)
+                .foregroundStyle(IOSPaper.ink)
+                .frame(minWidth: 44, minHeight: 20)
+        }
+        .buttonStyle(.bordered)
+        .tint(IOSPaper.ink)
+        .simultaneousGesture(holdToTalkGesture)
+        .accessibilityLabel(BookL10n.string("operation.mic.help"))
+    }
+
+    private var holdToTalkGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { _ in
+                if !voice.holding { voice.beginHold() }
+            }
+            .onEnded { _ in voice.endHold() }
     }
 }

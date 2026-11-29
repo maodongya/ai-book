@@ -30,7 +30,7 @@ struct IOSCompareList: View {
                 .overlay {
                     Rectangle().stroke(gridLine, lineWidth: 1)
                 }
-                .padding(20)
+                .padding(IOSLayout.bodyHorizontalPadding)
             }
             .onAppear { scrollIfNeeded(proxy) }
             .onChange(of: highlightedPairIndex) { _, _ in scrollIfNeeded(proxy) }
@@ -53,8 +53,8 @@ struct IOSCompareList: View {
             .font(.caption.weight(.semibold))
             .foregroundStyle(IOSPaper.inkMuted)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
+            .padding(.horizontal, IOSLayout.compareCellHorizontalPadding)
+            .padding(.vertical, IOSLayout.statusBannerTopPadding)
             .background(IOSPaper.ink.opacity(0.06))
     }
 
@@ -81,8 +81,8 @@ struct IOSCompareList: View {
             .fixedSize(horizontal: false, vertical: true)
             .layoutPriority(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.horizontal, IOSLayout.compareCellHorizontalPadding)
+            .padding(.vertical, IOSLayout.compareCellVerticalPadding)
             .background(highlighted ? highlightFill : Color.clear)
             .contentShape(Rectangle())
             .onTapGesture { onSelectSource?(index) }
@@ -109,8 +109,8 @@ struct IOSCompareList: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
+                .padding(.horizontal, IOSLayout.compareCellHorizontalPadding)
+                .padding(.vertical, IOSLayout.compareCellVerticalPadding)
                 .background(highlighted ? highlightFill : Color.clear)
                 .accessibilityLabel(label)
         }

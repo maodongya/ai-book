@@ -9,21 +9,33 @@ enum IOSBookPaginator {
         let range: NSRange
     }
 
+    /// 与分页、屏上正文共用一套排版属性。
+    static func readingAttributes(typography: BookStyleTypography, textColor: UIColor) -> [NSAttributedString.Key: Any] {
+        let paragraphStyle = NSMutableParagraphStyle()
+        paragraphStyle.lineSpacing = typography.readingLineSpacing
+        paragraphStyle.paragraphSpacing = paragraphSpacing
+        return [
+            .font: typography.uiFont(size: typography.readingSize),
+            .paragraphStyle: paragraphStyle,
+            .foregroundColor: textColor,
+        ]
+    }
+
+    static func attributedPageText(
+        _ pageText: String,
+        typography: BookStyleTypography,
+        textColor: UIColor
+    ) -> NSAttributedString {
+        NSAttributedString(string: pageText, attributes: readingAttributes(typography: typography, textColor: textColor))
+    }
+
     static func paginate(text: String, contentSize: CGSize, typography: BookStyleTypography) -> [Page] {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [Page(text: "", range: NSRange(location: 0, length: 0))] }
 
         let containerSize = CGSize(width: max(1, contentSize.width), height: max(1, contentSize.height))
 
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.lineSpacing = typography.readingLineSpacing
-        paragraphStyle.paragraphSpacing = paragraphSpacing
-
-        let font = typography.uiFont(size: typography.readingSize)
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .paragraphStyle: paragraphStyle,
-        ]
+        let attributes = readingAttributes(typography: typography, textColor: .label)
 
         let storage = NSTextStorage(string: trimmed, attributes: attributes)
         let layoutManager = NSLayoutManager()

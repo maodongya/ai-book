@@ -7,7 +7,9 @@ struct IOSExplanationPage: View {
     @ObservedObject var settings: IOSModelSettings
     @ObservedObject var service: IOSReadingService
     @ObservedObject var speaker: IOSSpeaker
+    @ObservedObject private var styleManager = BookStyleManager.shared
     var showsPageMenu = false
+    var inSplitColumn = false
     @State private var followUp = ""
     @State private var comparing = false
 
@@ -20,6 +22,8 @@ struct IOSExplanationPage: View {
     }
 
     var body: some View {
+        let _ = styleManager.revision
+        let typography = styleManager.tokens.typography
         VStack(spacing: 0) {
             IOSPageHeading(titleKey: "target.explanation")
             if !service.status.isEmpty {
@@ -27,8 +31,8 @@ struct IOSExplanationPage: View {
                     .font(.footnote)
                     .foregroundStyle(IOSPaper.inkMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 12)
+                    .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
+                    .padding(.top, IOSLayout.statusBannerTopPadding)
             }
             if document.explanation.isEmpty {
                 empty // 还没生成，不显示语言分段
@@ -40,7 +44,7 @@ struct IOSExplanationPage: View {
                         .font(.footnote)
                         .foregroundStyle(IOSPaper.inkMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
                 }
                 if comparing {
                     IOSCompareList(
@@ -68,12 +72,14 @@ struct IOSExplanationPage: View {
                         }
                     )
                 } else {
-                    ScrollView {
-                        Text(document.explanation)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .foregroundStyle(IOSPaper.ink)
-                            .padding(24)
-                    }
+                    IOSBodyScrollReader(
+                        text: document.explanation,
+                        typography: typography,
+                        ink: IOSPaper.uiInk
+                    )
+                    .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
+                    .padding(.vertical, IOSLayout.bodyTextTopPadding)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
             }
             followUpBar // 键盘弹起时贴在键盘上，由系统安全区处理
@@ -95,8 +101,8 @@ struct IOSExplanationPage: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
+                .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
+                .padding(.top, IOSLayout.statusBannerTopPadding)
             }
         }
     }
@@ -112,8 +118,8 @@ struct IOSExplanationPage: View {
         .buttonStyle(.borderedProminent)
         .tint(IOSPaper.ink)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
+        .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
+        .padding(.top, IOSLayout.statusBannerTopPadding)
     }
 
     /// 空状态。模型没配好时按钮改去设置，不先发一次失败请求。
@@ -138,12 +144,12 @@ struct IOSExplanationPage: View {
                     .font(.footnote)
                     .foregroundStyle(IOSPaper.inkMuted)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
+                    .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
             } else if document.selection.isEmpty {
                 Text(BookL10n.string("welcome.hint2")) // 先回原文选中
                     .font(.footnote)
                     .foregroundStyle(IOSPaper.inkMuted)
-                    .padding(.horizontal, 32)
+                    .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
             }
             Spacer()
         }
@@ -161,7 +167,7 @@ struct IOSExplanationPage: View {
             }
                 .disabled(followUp.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !settings.isReady || service.running)
         }
-        .padding(12)
+        .padding(IOSLayout.chromeVerticalPadding)
     }
 
     /// 模型未就绪就去设置；就绪时按选区或全文请求讲解。

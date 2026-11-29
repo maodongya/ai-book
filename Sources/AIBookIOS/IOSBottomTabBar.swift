@@ -1,7 +1,9 @@
 import SwiftUI
+import UIKit
 
 /// 设计稿底栏：原文、讲解、翻译、阅读。设置走右上角「更多」。
 struct IOSBottomTabBar: View {
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
     @ObservedObject var shell: IOSShellModel
     @ObservedObject var document: IOSDocument
     @State private var confirmLeaveSource = false
@@ -13,9 +15,9 @@ struct IOSBottomTabBar: View {
                 tabButton(page)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 6)
-        .padding(.bottom, 4)
+        .padding(.horizontal, IOSLayout.bottomTabHorizontalPadding)
+        .padding(.top, IOSLayout.bottomTabTopPadding)
+        .padding(.bottom, IOSLayout.bottomTabBottomPadding)
         .iosPanelChrome(edge: .top)
         .confirmationDialog(
             BookL10n.string("alert.discard.title"),
@@ -40,14 +42,22 @@ struct IOSBottomTabBar: View {
         return Button {
             attemptGo(to: page)
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: isPad ? 5 : 4) {
                 Image(systemName: page.tabSymbol)
-                    .font(.body)
+                    .font(isPad ? .body.weight(selected ? .medium : .regular) : .body)
                 Text(BookL10n.string(page.titleKey))
-                    .font(.caption2)
+                    .font(isPad && selected ? .caption2.weight(.medium) : .caption2)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity)
+            .frame(minHeight: IOSLayout.bottomTabMinHeight)
+            .overlay(alignment: .top) {
+                if isPad, selected {
+                    Rectangle()
+                        .fill(IOSPaper.ink)
+                        .frame(height: IOSLayout.bottomTabSelectionIndicatorHeight)
+                }
+            }
             .foregroundStyle(selected ? IOSPaper.ink : IOSPaper.inkMuted)
         }
         .buttonStyle(.plain)

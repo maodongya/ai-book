@@ -19,20 +19,12 @@ struct IOSRootView: View {
     @State private var browseAfterLibrary = false
     @State private var showManual = false
     @State private var showPrivacy = false
+    @AppStorage(IOSLayout.splitSourceFractionStorageKey) private var splitSourceFractionStored: Double = 0.5
+    @State private var libraryColumnVisibility: NavigationSplitViewVisibility = .automatic
+    @State private var librarySidebarPath = NavigationPath()
 
     var body: some View {
-        GeometryReader { geo in
-            let split = IOSLayout.usesSideBySide(width: geo.size.width) && shell.page.sitsBesideSource
-            VStack(spacing: 0) {
-                ZStack(alignment: .topLeading) {
-                    IOSPaper.page.ignoresSafeArea()
-                    content(split: split) // 正文铺满，顶栏用 safeAreaInset 让位
-                }
-                if shell.showsBubble {
-                    IOSBottomTabBar(shell: shell, document: document)
-                }
-            }
-        }
+        rootScene
         .background {
             IOSFilePicker(kind: $document.importKind) { url, kind in
                 openImported(url, kind: kind) // 选中后写回对应的页
@@ -65,6 +57,7 @@ struct IOSRootView: View {
             openBundledBooksIfNeeded() // 安装包里的书拷进文稿，并打开默认的一本
             #if DEBUG
             applySnapshotTranslationFixtureIfNeeded()
+            applySnapshotReadingFixtureIfNeeded()
             #endif
         }
         .onChange(of: settings.apiKey) { _, _ in document.modelReady = settings.isReady }
@@ -143,6 +136,57 @@ struct IOSRootView: View {
         }
     }
 
+    @ViewBuilder
+    private var rootScene: some View {
+        if IOSLayout.usesLibrarySidebar {
+            NavigationSplitView(columnVisibility: $libraryColumnVisibility) {
+                librarySidebarColumn
+            } detail: {
+                mainWorkspace
+            }
+            .navigationSplitViewStyle(.balanced)
+            .onChange(of: shell.readingImmersive) { _, immersive in
+                libraryColumnVisibility = immersive ? .detailOnly : .automatic
+            }
+        } else {
+            mainWorkspace
+        }
+    }
+
+    private var librarySidebarColumn: some View {
+        NavigationStack(path: $librarySidebarPath) {
+            IOSLibrarySidebar(
+                libraryFiles: libraryFiles,
+                recentFiles: IOSRecentLibrary.resolvedURLs(),
+                openedBookPath: document.openedBookPath,
+                onRefresh: refreshLibrary,
+                onOpenBook: { openBookFromLibrary($0) },
+                onBrowse: {
+                    browseAfterLibrary = false
+                    document.importKind = .book
+                }
+            )
+            .navigationDestination(for: URL.self) { folder in
+                seedFolderPage(folder)
+            }
+        }
+    }
+
+    private var mainWorkspace: some View {
+        GeometryReader { geo in
+            let split = IOSLayout.usesSideBySide(width: geo.size.width) && shell.page.sitsBesideSource
+            VStack(spacing: 0) {
+                ZStack(alignment: .topLeading) {
+                    IOSPaper.page.ignoresSafeArea()
+                    content(split: split, containerWidth: geo.size.width) // 正文铺满，顶栏用 safeAreaInset 让位
+                }
+                if shell.showsBubble {
+                    IOSBottomTabBar(shell: shell, document: document)
+                }
+            }
+        }
+    }
+
     /// 本应用的文稿目录。种子书和用户打开的文件都放这里。
     private var documentsFolder: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] // 沙盒文稿，重装会清空
@@ -189,18 +233,18 @@ struct IOSRootView: View {
     /// 打开文件先走这份列表。系统选择器仍可从右上角进去。
     private var librarySheet: some View {
         NavigationStack {
-            List(libraryFiles, id: \.path) { url in
-                if IOSSeedLibrary.isDirectory(url) {
-                    NavigationLink(url.lastPathComponent) {
-                        seedFolderPage(url) // 点文件夹再看里面的书
-                    }
-                } else {
-                    Button(url.lastPathComponent) {
-                        openImported(url, kind: .book) // 点文件名就读进原文
-                        document.libraryPresented = false
-                    }
-                }
-            }
+            IOSLibraryBookList(
+                recentFiles: IOSRecentLibrary.resolvedURLs(),
+                libraryFiles: libraryFiles,
+                openedBookPath: document.openedBookPath,
+                onOpenBook: { url in
+                    openBookFromLibrary(url)
+                },
+                folderDestination: { folder in
+                    AnyView(seedFolderPage(folder))
+                },
+                usesSidebarListStyle: false
+            )
             .navigationTitle(BookL10n.string("welcome.openTextFile"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -222,32 +266,68 @@ struct IOSRootView: View {
     /// 一个种子文件夹里的书。点名字就打开，并关掉文稿列表。
     private func seedFolderPage(_ folder: URL) -> some View {
         let files = IOSSeedLibrary.bookFiles(under: folder) // 这一类下面的 txt 和 aibook
-        return List(files, id: \.path) { url in // 只列这一文件夹里的书
-            Button(url.lastPathComponent) {
-                openImported(url, kind: .book) // 和顶层文件同一条打开路径
-                document.libraryPresented = false // 打开后回到原文
+        return List(files, id: \.path) { url in
+            Button {
+                openBookFromLibrary(url)
+            } label: {
+                HStack {
+                    Text(url.lastPathComponent)
+                        .foregroundStyle(IOSPaper.ink)
+                    Spacer(minLength: 4)
+                    if document.openedBookPath == url.path {
+                        Image(systemName: "checkmark")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(IOSPaper.inkMuted)
+                    }
+                }
             }
+            .buttonStyle(.plain)
         }
         .navigationTitle(folder.lastPathComponent) // 标题用文件夹名，例如「中庸」
     }
 
+    /// 从书库选中后：加载正文、收起 Sheet，侧栏回到根并聚焦阅读区。
+    private func openBookFromLibrary(_ url: URL) {
+        openImported(url, kind: .book)
+        document.libraryPresented = false
+        guard IOSLayout.usesLibrarySidebar else { return }
+        librarySidebarPath = NavigationPath()
+        libraryColumnVisibility = .detailOnly
+    }
+
+    private var splitSourceFraction: Binding<CGFloat> {
+        Binding(
+            get: { IOSLayout.clampedSplitSourceFraction(CGFloat(splitSourceFractionStored)) },
+            set: { splitSourceFractionStored = Double(IOSLayout.clampedSplitSourceFraction($0)) }
+        )
+    }
+
+    private func sideBySideColumns(totalWidth: CGFloat) -> some View {
+        let gutter = IOSLayout.splitGutterHitWidth
+        let usable = max(0, totalWidth - gutter)
+        let leftWidth = usable * splitSourceFraction.wrappedValue
+        let rightWidth = max(0, usable - leftWidth)
+        return HStack(spacing: 0) {
+            sourcePage(showsPageMenu: false, inSplitColumn: true) // 底栏负责换页
+                .frame(width: leftWidth)
+            IOSSplitGutter(totalWidth: totalWidth, sourceFraction: splitSourceFraction)
+            IOSSplitAssistantPane(shell: shell) {
+                translationPage(showsPageMenu: false, inSplitColumn: true)
+            } explanation: {
+                explanationPage(showsPageMenu: false, inSplitColumn: true)
+            }
+            .frame(width: rightWidth)
+        }
+    }
+
     /// 单页或并排。并排时点讲解或翻译只换右半。
     @ViewBuilder
-    private func content(split: Bool) -> some View {
+    private func content(split: Bool, containerWidth: CGFloat) -> some View {
         if shell.page == .reading {
             IOSReadingPage(document: document, shell: shell, voice: voice)
         } else if split {
-            HStack(spacing: 0) {
-                sourcePage(showsPageMenu: false) // 底栏负责换页
-                Rectangle()
-                    .fill(IOSPaper.inkMuted.opacity(0.35))
-                    .frame(width: 1) // 分隔线，不画书脊
-                IOSSplitAssistantPane(shell: shell) {
-                    translationPage(showsPageMenu: false)
-                } explanation: {
-                    explanationPage(showsPageMenu: false)
-                }
-            }
+            sideBySideColumns(totalWidth: containerWidth)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
             single // 窄于并排宽度，立刻回到单页
         }
@@ -270,16 +350,40 @@ struct IOSRootView: View {
         }
     }
 
-    private func sourcePage(showsPageMenu: Bool = true) -> some View {
-        IOSSourcePage(document: document, shell: shell, settings: settings, service: service, speaker: speaker, showsPageMenu: showsPageMenu) // 原文页可隐藏左侧菜单
+    private func sourcePage(showsPageMenu: Bool = true, inSplitColumn: Bool = false) -> some View {
+        IOSSourcePage(
+            document: document,
+            shell: shell,
+            settings: settings,
+            service: service,
+            speaker: speaker,
+            showsPageMenu: showsPageMenu,
+            inSplitColumn: inSplitColumn
+        )
     }
 
-    private func explanationPage(showsPageMenu: Bool = true) -> some View {
-        IOSExplanationPage(document: document, shell: shell, settings: settings, service: service, speaker: speaker, showsPageMenu: showsPageMenu) // 讲解页同样
+    private func explanationPage(showsPageMenu: Bool = true, inSplitColumn: Bool = false) -> some View {
+        IOSExplanationPage(
+            document: document,
+            shell: shell,
+            settings: settings,
+            service: service,
+            speaker: speaker,
+            showsPageMenu: showsPageMenu,
+            inSplitColumn: inSplitColumn
+        )
     }
 
-    private func translationPage(showsPageMenu: Bool = true) -> some View {
-        IOSTranslationPage(document: document, shell: shell, settings: settings, service: service, speaker: speaker, showsPageMenu: showsPageMenu) // 翻译页同样
+    private func translationPage(showsPageMenu: Bool = true, inSplitColumn: Bool = false) -> some View {
+        IOSTranslationPage(
+            document: document,
+            shell: shell,
+            settings: settings,
+            service: service,
+            speaker: speaker,
+            showsPageMenu: showsPageMenu,
+            inSplitColumn: inSplitColumn
+        )
     }
 
     private func importKind(for url: URL) -> IOSImportKind {
@@ -309,6 +413,7 @@ struct IOSRootView: View {
            let data = try? Data(contentsOf: url),
            let bundle = try? AIBookBundle.decode(data) {
             document.openBundle(bundle) // 原文和各语言稿一起回来
+            noteOpenedBook(at: url)
             shell.select(.source)
             return
         }
@@ -322,10 +427,20 @@ struct IOSRootView: View {
             shell.select(.translation)
         case .book:
             document.openText(name: url.deletingPathExtension().lastPathComponent, text: text)
+            noteOpenedBook(at: url)
             shell.select(.source)
         case .directory:
             break // 文件夹已在上面列出来
         }
+    }
+
+    /// 文稿内打开的书记入最近列表，供侧栏高亮。
+    private func noteOpenedBook(at url: URL) {
+        let documentsPath = documentsFolder.standardizedFileURL.path
+        let bookPath = url.standardizedFileURL.path
+        guard bookPath.hasPrefix(documentsPath) else { return }
+        document.openedBookPath = bookPath
+        IOSRecentLibrary.recordOpenedBook(at: url)
     }
 
     #if DEBUG
@@ -340,6 +455,16 @@ struct IOSRootView: View {
             "Before my bed a pool of light,\nIs it hoar-frost on the ground?\n\nHead up, I watch the moon; head down,\nIn thought of home I am drowned."
         )
         shell.select(.translation)
+    }
+
+    /// 注入样例并进入阅读，供旋转/分屏 UI 测试。
+    private func applySnapshotReadingFixtureIfNeeded() {
+        guard IOSSnapshotHints.readingSmoke else { return }
+        document.openText(
+            name: "静夜思",
+            text: "床前明月光，\n疑是地上霜。\n\n举头望明月，\n低头思故乡。"
+        )
+        shell.enterReading()
     }
     #endif
 
@@ -371,7 +496,7 @@ struct IOSRootView: View {
             Button(BookL10n.string("action.stop")) { speaker.stop() } // 结束这一次朗读
                 .buttonStyle(.bordered)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, IOSLayout.chromeHorizontalPadding)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
         .iosPanelChrome(edge: .bottom)

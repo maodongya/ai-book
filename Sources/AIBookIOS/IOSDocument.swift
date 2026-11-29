@@ -36,6 +36,8 @@ final class IOSDocument: ObservableObject {
     /// 菜单请求系统打开。原文、讲解、译文各走各的。
     @Published var importKind: IOSImportKind?
     @Published var libraryPresented = false
+    /// 最近一次从文稿路径打开的书，侧栏高亮用。
+    @Published var openedBookPath: String?
     /// 模型地址和密钥都写了，才允许讲解和翻译按钮发请求。
     @Published var modelReady = false
 
@@ -68,6 +70,7 @@ final class IOSDocument: ObservableObject {
         languages = [:] // 各语言稿一起清
         readingIndex = 0
         readingCharacterAnchor = 0
+        openedBookPath = nil
         dirty = false
     }
 

@@ -8,12 +8,18 @@ struct IOSReadingPage: View {
     @ObservedObject private var styleManager = BookStyleManager.shared // 阅读页跟 Mac 阅读字号
     @State private var drag: CGFloat = 0
     @State private var chromeVisible = true
+    /// 分页用顶栏占高；与 `chromeVisible` 错开，防抖重算页数。
+    @State private var paginationChromeVisible = true
     @State private var chromeHideTask: Task<Void, Never>?
+    @State private var chromeRepaginationTask: Task<Void, Never>?
+    @State private var keyboardLayoutSize: CGSize = .zero
+    @State private var keyboardSafeTop: CGFloat = 0
+    @State private var keyboardSafeBottom: CGFloat = 0
 
     var body: some View {
         let _ = styleManager.revision // 切预设时阅读页墨色与字体一起变
         GeometryReader { geo in
-            let layoutPages = paginatedPages(in: geo)
+            let layoutPages = paginatedPages(in: geo, chromeVisible: paginationChromeVisible)
             let count = max(layoutPages.count, 1)
             let index = resolvedIndex(in: layoutPages)
             ZStack {
@@ -47,6 +53,35 @@ struct IOSReadingPage: View {
             .onChange(of: geo.size) { _, _ in
                 syncIndexAfterRepagination(layoutPages)
             }
+            .onChange(of: chromeVisible) { _, visible in
+                schedulePaginationForChrome(visible, in: geo)
+            }
+            .onChange(of: paginationChromeVisible) { _, _ in
+                syncIndexAfterRepagination(paginatedPages(in: geo, chromeVisible: paginationChromeVisible))
+            }
+            .onAppear {
+                keyboardLayoutSize = geo.size
+                keyboardSafeTop = geo.safeAreaInsets.top
+                keyboardSafeBottom = geo.safeAreaInsets.bottom
+            }
+            .onChange(of: geo.size) { _, size in
+                keyboardLayoutSize = size
+                keyboardSafeTop = geo.safeAreaInsets.top
+                keyboardSafeBottom = geo.safeAreaInsets.bottom
+            }
+            .focusable()
+            .onKeyPress(.leftArrow) {
+                turnPage(by: -1)
+                return .handled
+            }
+            .onKeyPress(.rightArrow) {
+                turnPage(by: 1)
+                return .handled
+            }
+            .onKeyPress(.escape) {
+                shell.exitReading()
+                return .handled
+            }
         }
     }
 
@@ -57,10 +92,13 @@ struct IOSReadingPage: View {
         geo: GeometryProxy,
         pageCount: Int
     ) -> some View {
+        let edge = IOSLayout.bodyHorizontalPadding(for: geo.size)
         readingBody(
             pages: layoutPages,
             index: index,
-            reservesTopChrome: chromeVisible
+            reservesTopChrome: chromeVisible,
+            contentWidth: max(1, geo.size.width - 2 * edge),
+            horizontalPadding: edge
         )
         .offset(x: drag)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -81,61 +119,65 @@ struct IOSReadingPage: View {
         Text(footer(index: index, count: count))
             .font(.footnote)
             .foregroundStyle(IOSPaper.inkMuted)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, IOSLayout.chromeHorizontalPadding)
             .padding(.vertical, 6)
             .background(IOSPaper.panel, in: Capsule())
             .overlay(
                 Capsule()
                     .strokeBorder(IOSPaper.panelBorder, lineWidth: 1)
             )
+            .accessibilityIdentifier("ios.reading.footer")
     }
 
     @ViewBuilder
     private func readingBody(
         pages: [IOSBookPaginator.Page],
         index: Int,
-        reservesTopChrome: Bool
+        reservesTopChrome: Bool,
+        contentWidth: CGFloat,
+        horizontalPadding: CGFloat
     ) -> some View {
-        let edge = IOSLayout.readingTextPadding
-        let top = reservesTopChrome ? edge : edge + 6
-        let bottom = edge + 4
-        singlePageText(pages, index: index)
+        let edge = horizontalPadding
+        let top = reservesTopChrome ? edge : edge + IOSLayout.readingImmersiveTopExtra
+        let bottom = edge + IOSLayout.readingImmersiveBottomExtra
+        singlePageText(pages, index: index, contentWidth: contentWidth)
+            .frame(width: contentWidth, alignment: .topLeading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .accessibilityIdentifier("ios.reading.body")
             .padding(.horizontal, edge)
             .padding(.top, top)
             .padding(.bottom, bottom)
     }
 
-    private func singlePageText(_ pages: [IOSBookPaginator.Page], index: Int) -> some View {
-        Text(pageText(pages, index: index))
-            .font(IOSPaper.readingFont)
-            .foregroundStyle(IOSPaper.ink)
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    private func singlePageText(_ pages: [IOSBookPaginator.Page], index: Int, contentWidth: CGFloat) -> some View {
+        let typography = styleManager.tokens.typography
+        return IOSReadingPagedText(
+            text: pageText(pages, index: index),
+            typography: typography,
+            ink: IOSPaper.uiInk,
+            layoutWidth: contentWidth
+        )
     }
 
     /// 沉浸阅读顶栏：左退出，右麦克风；单页全屏。
     private func topBar() -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Button {
+            IOSQuickActionButton(titleKey: "action.close", systemImage: "xmark") {
                 shell.exitReading() // 回到进入阅读前的那一页
-            } label: {
-                Label(BookL10n.string("action.close"), systemImage: "xmark")
-                    .font(.subheadline.weight(.medium))
             }
-            .buttonStyle(.bordered)
+            .accessibilityIdentifier("ios.reading.close")
             Spacer(minLength: 8)
             IOSMicButton(voice: voice, presentation: .readingChrome)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.horizontal, IOSLayout.chromeHorizontalPadding)
+        .padding(.vertical, IOSLayout.chromeVerticalPadding)
         .frame(maxWidth: .infinity)
         .iosPanelChrome(edge: .bottom)
     }
 
-    private func paginatedPages(in geo: GeometryProxy) -> [IOSBookPaginator.Page] {
+    private func paginatedPages(in geo: GeometryProxy, chromeVisible: Bool) -> [IOSBookPaginator.Page] {
         let typography = styleManager.tokens.typography
-        let contentSize = IOSReadingMetrics.paginationContentSize(in: geo)
+        let contentSize = IOSReadingMetrics.paginationContentSize(in: geo, chromeVisible: chromeVisible)
         let pages = IOSBookPaginator.paginate(text: document.source, contentSize: contentSize, typography: typography)
         if pages.isEmpty {
             return [IOSBookPaginator.Page(text: "", range: NSRange(location: 0, length: 0))]
@@ -214,6 +256,44 @@ struct IOSReadingPage: View {
                 withAnimation(.easeInOut(duration: 0.25)) { chromeVisible = false }
             }
         }
+    }
+
+    private func schedulePaginationForChrome(_ visible: Bool, in geo: GeometryProxy) {
+        guard paginationChromeVisible != visible else { return }
+        chromeRepaginationTask?.cancel()
+        chromeRepaginationTask = Task {
+            try? await Task.sleep(for: IOSReadingMetrics.chromeRepaginationDebounce)
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                paginationChromeVisible = visible
+            }
+        }
+    }
+
+    private func turnPage(by delta: Int) {
+        guard keyboardLayoutSize.width > 0, document.hasSource else { return }
+        let pages = paginatedPagesForKeyboard()
+        let count = max(pages.count, 1)
+        let index = resolvedIndex(in: pages)
+        apply(delta, pageCount: count, index: index, pages: pages)
+        if delta != 0 {
+            withAnimation { chromeVisible = false }
+        }
+    }
+
+    private func paginatedPagesForKeyboard() -> [IOSBookPaginator.Page] {
+        let typography = styleManager.tokens.typography
+        let contentSize = IOSReadingMetrics.paginationContentSize(
+            containerSize: keyboardLayoutSize,
+            safeAreaTop: keyboardSafeTop,
+            safeAreaBottom: keyboardSafeBottom,
+            chromeVisible: paginationChromeVisible
+        )
+        let pages = IOSBookPaginator.paginate(text: document.source, contentSize: contentSize, typography: typography)
+        if pages.isEmpty {
+            return [IOSBookPaginator.Page(text: "", range: NSRange(location: 0, length: 0))]
+        }
+        return pages
     }
 
     private func apply(

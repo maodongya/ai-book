@@ -135,6 +135,102 @@ final class IOSShellTests: XCTestCase {
         XCTAssertEqual(IOSReadingPreferences.singlePageWidth(in: CGSize(width: 400, height: 800)), 400)
     }
 
+    func testBodyHorizontalPaddingTokens() {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertEqual(IOSLayout.bodyHorizontalPadding(for: CGSize(width: 834, height: 1194)), 28)
+            XCTAssertEqual(IOSLayout.bodyHorizontalPadding(for: CGSize(width: 1194, height: 834)), 24)
+            XCTAssertEqual(IOSLayout.bodyHorizontalPadding(isSplitColumn: true), 20)
+        } else {
+            XCTAssertEqual(IOSLayout.bodyHorizontalPadding(for: CGSize(width: 390, height: 844)), 24)
+            XCTAssertEqual(IOSLayout.bodyHorizontalPadding(for: CGSize(width: 844, height: 390)), 24)
+        }
+    }
+
+    func testPaginationContentSizeRespectsChrome() {
+        let container = CGSize(width: 1200, height: 834)
+        let immersive = IOSReadingMetrics.paginationContentSize(
+            containerSize: container,
+            safeAreaTop: 0,
+            safeAreaBottom: 0,
+            chromeVisible: false
+        )
+        let chrome = IOSReadingMetrics.paginationContentSize(
+            containerSize: container,
+            safeAreaTop: 0,
+            safeAreaBottom: 0,
+            chromeVisible: true
+        )
+        XCTAssertGreaterThan(immersive.width, 1100)
+        XCTAssertLessThan(chrome.height, immersive.height)
+    }
+
+    func testChromeRepaginationDebounceMatchesSpec() {
+        XCTAssertEqual(IOSReadingMetrics.chromeRepaginationDebounce, .milliseconds(300))
+    }
+
+    func testBottomTabTouchTargetsMeetIPadSpec() {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertEqual(IOSLayout.bottomTabMinHeight, 48)
+            XCTAssertEqual(IOSLayout.bottomTabTopPadding, 8)
+            XCTAssertEqual(IOSLayout.bottomTabBottomPadding, 6)
+        } else {
+            XCTAssertEqual(IOSLayout.bottomTabMinHeight, 44)
+        }
+        XCTAssertEqual(IOSLayout.bottomTabSelectionIndicatorHeight, 2)
+    }
+
+    func testRecentLibraryRespectsMaxEntries() {
+        XCTAssertEqual(IOSRecentLibrary.maxEntries, 12)
+        let folder = FileManager.default.temporaryDirectory
+        for index in 0 ..< 15 {
+            let file = folder.appendingPathComponent("recent-\(index).txt")
+            try? "x".write(to: file, atomically: true, encoding: .utf8)
+            IOSRecentLibrary.recordOpenedBook(at: file)
+        }
+        XCTAssertLessThanOrEqual(IOSRecentLibrary.resolvedURLs().count, IOSRecentLibrary.maxEntries)
+    }
+
+    func testLibrarySidebarEnabledOnPadOnly() {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertTrue(IOSLayout.usesLibrarySidebar)
+        } else {
+            XCTAssertFalse(IOSLayout.usesLibrarySidebar)
+        }
+    }
+
+    func testSplitSourceFractionClampsToC1Range() {
+        XCTAssertEqual(IOSLayout.splitSourceFractionDefault, 0.5, accuracy: 0.001)
+        XCTAssertEqual(IOSLayout.clampedSplitSourceFraction(0.3), 0.45, accuracy: 0.001)
+        XCTAssertEqual(IOSLayout.clampedSplitSourceFraction(0.6), 0.55, accuracy: 0.001)
+        XCTAssertEqual(IOSLayout.clampedSplitSourceFraction(0.48), 0.48, accuracy: 0.001)
+    }
+
+    func testStyleSettingsLayoutTokensMatchB4() {
+        XCTAssertEqual(IOSLayout.stylePresetGridColumnCount, 2)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertEqual(IOSLayout.typographyPreviewHeight, 168, accuracy: 0.5)
+        } else {
+            XCTAssertEqual(IOSLayout.typographyPreviewHeight, 132, accuracy: 0.5)
+        }
+    }
+
+    func testPadDarkInkExtraBrightnessMatchesP2() {
+        XCTAssertEqual(IOSLayout.inkBrightnessDeltaDark, 0.06, accuracy: 0.001)
+        XCTAssertEqual(IOSLayout.padDarkInkExtraBrightness, 0.04, accuracy: 0.001)
+    }
+
+    func testSplitGutterAndPanelBorderOpacityMatchB2() {
+        XCTAssertEqual(IOSLayout.splitGutterWidth, 1)
+        XCTAssertEqual(IOSLayout.splitGutterInkMutedOpacity, 0.27, accuracy: 0.001)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertEqual(IOSLayout.panelBorderOpacityLight, 0.64, accuracy: 0.001)
+            XCTAssertEqual(IOSLayout.panelBorderOpacityDark, 0.48, accuracy: 0.001)
+        } else {
+            XCTAssertEqual(IOSLayout.panelBorderOpacityLight, 0.72, accuracy: 0.001)
+            XCTAssertEqual(IOSLayout.panelBorderOpacityDark, 0.55, accuracy: 0.001)
+        }
+    }
+
     func testStreamSSEParsesContentDelta() {
         let line = #"data: {"choices":[{"delta":{"content":"月"}}]}"#
         XCTAssertEqual(IOSChatClient.streamTextPiece(fromSSELine: line), "月")

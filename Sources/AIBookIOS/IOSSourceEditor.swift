@@ -4,57 +4,71 @@ import UIKit
 /// 原文编辑器。选区变化交给页面，用来浮出讲解、翻译和朗读。
 struct IOSSourceEditor: UIViewRepresentable {
     @Binding var text: String
-    var ink: UIColor // 跟 BookStyle 令牌里的墨色
-    var bodyFont: UIFont // 跟阅读正文字号
+    var typography: BookStyleTypography
+    var ink: UIColor
     var onSelection: (String) -> Void
 
-    func makeUIView(context: Context) -> UITextView {
-        let view = UITextView() // 系统文本，才能拿到选区
-        view.delegate = context.coordinator // 改字和改选区都从这里出来
-        view.backgroundColor = .clear // 露出纸色
-        view.font = bodyFont // 跟 Mac 阅读字号偏好
-        view.textColor = ink // 与 IOSPaper.ink 同一墨色
-        view.isEditable = true // 空白页也要能打字
+    func makeUIView(context: Context) -> IOSSourceTextView {
+        let view = IOSSourceTextView()
+        view.delegate = context.coordinator
+        view.isEditable = true
         view.isSelectable = true
+        view.isScrollEnabled = true
+        view.showsVerticalScrollIndicator = true
         view.alwaysBounceVertical = true
-        view.text = text // 第一次把已打开的书放进去
+        view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        view.setContentHuggingPriority(.defaultLow, for: .vertical)
+        IOSBodyText.prepare(view)
+        IOSBodyText.applyTypography(to: view, text: text, typography: typography, ink: ink)
         return view
     }
 
-    func updateUIView(_ uiView: UITextView, context: Context) {
-        context.coordinator.parent = self // 绑定每次刷新都要指回当前页
-        uiView.textColor = ink // 切预设时墨色一起变
-        uiView.font = bodyFont // 切字号时编辑器一起变
-        guard uiView.text != text else { return } // 正在打的字不要被替换掉
-        uiView.text = text // 打开新文件或补充写回时才从外面灌入
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? 320, height: max(proposal.height ?? 480, 200)) // 占满分到的纸面，空白处也能点
+    func updateUIView(_ uiView: IOSSourceTextView, context: Context) {
+        context.coordinator.parent = self
+        uiView.isScrollEnabled = true
+        uiView.typingAttributes = IOSBookPaginator.readingAttributes(typography: typography, textColor: ink)
+        let width = uiView.bounds.width
+        if width > 1 {
+            uiView.layoutWidth = width
+            IOSBodyText.updateContainerWidth(uiView, width: width)
+        }
+        guard uiView.text != text else { return }
+        IOSBodyText.applyTypography(to: uiView, text: text, typography: typography, ink: ink)
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(self) // 代理要指回当前绑定
+        Coordinator(self)
     }
 
-    /// 把 UITextView 的选区和改字送回 SwiftUI。
     final class Coordinator: NSObject, UITextViewDelegate {
         var parent: IOSSourceEditor
 
         init(_ parent: IOSSourceEditor) {
-            self.parent = parent // 持有绑定，才能写回 document
+            self.parent = parent
         }
 
         func textViewDidChange(_ textView: UITextView) {
-            parent.text = textView.text // 编辑即未保存
+            parent.text = textView.text
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {
             guard let range = textView.selectedTextRange else {
-                parent.onSelection("") // 没有选区就收起浮条
+                parent.onSelection("")
                 return
             }
-            parent.onSelection(textView.text(in: range) ?? "") // 空选区是光标，浮条不出现
+            parent.onSelection(textView.text(in: range) ?? "")
         }
+    }
+}
+
+final class IOSSourceTextView: UITextView {
+    var layoutWidth: CGFloat = 0
+
+    override func layoutSubviews() {
+        let width = layoutWidth > 1 ? layoutWidth : bounds.width
+        if width > 1 {
+            IOSBodyText.updateContainerWidth(self, width: width)
+        }
+        super.layoutSubviews()
     }
 }

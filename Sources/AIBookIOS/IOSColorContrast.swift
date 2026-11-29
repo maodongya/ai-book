@@ -6,7 +6,12 @@ enum IOSColorContrast {
     /// 正文墨略深，亮底上更清晰。
     static func ink(_ color: Color, darkScheme: Bool) -> Color {
         if darkScheme {
-            return adjust(color, brightnessDelta: 0.06, saturationScale: 1.02)
+            let padExtra = UIDevice.current.userInterfaceIdiom == .pad ? IOSLayout.padDarkInkExtraBrightness : 0
+            return adjust(
+                color,
+                brightnessDelta: IOSLayout.inkBrightnessDeltaDark + padExtra,
+                saturationScale: 1.02
+            )
         }
         return adjust(color, brightnessDelta: -0.05, saturationScale: 1.06)
     }

@@ -26,7 +26,7 @@ struct IOSTopCommandBar: View {
                 )
                 IOSMicButton(voice: voice, presentation: .commandBar)
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, IOSLayout.chromeHorizontalPadding)
             .padding(.vertical, 6)
             .frame(minHeight: 44)
             if voice.holding || !voice.heard.isEmpty {
@@ -36,7 +36,7 @@ struct IOSTopCommandBar: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, IOSLayout.chromeHorizontalPadding)
                     .padding(.bottom, 8)
             }
         }

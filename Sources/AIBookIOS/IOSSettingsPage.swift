@@ -37,7 +37,7 @@ struct IOSSettingsPage: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .padding(.horizontal, 20)
+                .padding(.horizontal, IOSLayout.bodyHorizontalPadding)
                 .padding(.vertical, 12)
                 Form {
                     switch selectedTab {
