@@ -82,6 +82,12 @@ enum IOSLayout {
     static var bottomTabTopPadding: CGFloat { isPad ? 8 : 6 }
     static var bottomTabBottomPadding: CGFloat { isPad ? 6 : 4 }
     static var bottomTabHorizontalPadding: CGFloat { isPad ? 12 : 8 }
+    /// 横屏底栏仅图标时略减竖向 padding（阶段 I-C1）。
+    static var bottomTabLandscapeVerticalPadding: CGFloat { 4 }
+    /// 选区快捷条竖向内边距，略低于 `chromeVerticalPadding`（阶段 I-C2）。
+    static var selectionBarVerticalPadding: CGFloat { isPad ? 14 : 10 }
+    /// 选区条与原文底栏叠放间距（阶段 I-C2）。
+    static var phoneSelectionStackSpacing: CGFloat { isPad ? 0 : 4 }
     /// 单 Tab 触控热区高度（阶段 B1）。
     static var bottomTabMinHeight: CGFloat { isPad ? 48 : 44 }
     static let bottomTabSelectionIndicatorHeight: CGFloat = 2
@@ -90,7 +96,7 @@ enum IOSLayout {
         UIDevice.current.userInterfaceIdiom == .pad
     }
 
-    /// 正文左右留白。原文、阅读、分页共用。见 `Ipad优化方案.md` §3.2。
+    /// 正文左右留白。原文、阅读、分页共用。见 `Ipad优化方案.md` / `iphone优化方案.md` §3.2。
     static func bodyHorizontalPadding(
         for containerSize: CGSize = UIScreen.main.bounds.size,
         isSplitColumn: Bool = false
@@ -114,6 +120,33 @@ enum IOSLayout {
 
     /// iPad 使用 `NavigationSplitView` 书库侧栏（阶段 C2）。
     static var usesLibrarySidebar: Bool { isPad }
+
+    /// 正文段间距：iPhone 略紧后略增行距呼吸感（阶段 I-A2）。
+    static var bookParagraphSpacing: CGFloat { isPad ? 14 : 15 }
+
+    static let phoneTypographyHintStorageKey = "aiBook.ios.phone.typographyHintShown"
+    static let phoneDynamicTypeClampHintStorageKey = "aiBook.ios.phone.dynamicTypeClampHintShown"
+
+    /// 顶栏 ⋯ / 麦克风点按热区（阶段 I-B2）。
+    static let topChromeHitSize: CGFloat = 44
+
+    /// 空状态主操作最小高度（阶段 I-B）。
+    static let emptyStateButtonMinHeight: CGFloat = 44
+
+    /// iPhone 正文字号下限（阶段 I-B4，与 §5.2 一致）。
+    static let phoneReadingFontSizeFloor: CGFloat = 16
+
+    /// 分页与 `UITextView` 共用：手机正文不低于 16pt。
+    static func effectiveReadingFontSize(_ readingSize: CGFloat) -> CGFloat {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return readingSize }
+        return max(readingSize, phoneReadingFontSizeFloor)
+    }
+
+    /// iPhone 横屏竖向 size class 为 compact 时底栏只显示图标（阶段 I-C1）。
+    static func phoneLandscapeIconsOnlyTabBar(verticalSizeClass: UserInterfaceSizeClass?) -> Bool {
+        guard !isPad else { return false }
+        return verticalSizeClass == .compact
+    }
 }
 
 /// 阅读页松手时是否翻页。超过页宽约三分之一才离开本页。

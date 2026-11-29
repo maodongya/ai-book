@@ -31,7 +31,7 @@ struct IOSMicButton: View {
         Image(systemName: voice.holding ? "mic.fill" : "mic")
             .font(.title3)
             .foregroundStyle(IOSPaper.ink)
-            .frame(width: 44, height: 44)
+            .frame(width: IOSLayout.topChromeHitSize, height: IOSLayout.topChromeHitSize)
             .contentShape(Rectangle())
             .gesture(holdToTalkGesture)
             .accessibilityLabel(BookL10n.string("operation.mic.help"))

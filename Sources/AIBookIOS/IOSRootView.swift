@@ -22,6 +22,7 @@ struct IOSRootView: View {
     @AppStorage(IOSLayout.splitSourceFractionStorageKey) private var splitSourceFractionStored: Double = 0.5
     @State private var libraryColumnVisibility: NavigationSplitViewVisibility = .automatic
     @State private var librarySidebarPath = NavigationPath()
+    @State private var libraryOpenFailureMessage: String?
 
     var body: some View {
         rootScene
@@ -123,6 +124,16 @@ struct IOSRootView: View {
                         }
                     }
             }
+        }
+        .alert(BookL10n.string("ios.library.openFailed.title"), isPresented: Binding(
+            get: { libraryOpenFailureMessage != nil },
+            set: { if !$0 { libraryOpenFailureMessage = nil } }
+        )) {
+            Button(BookL10n.string("alert.cancel"), role: .cancel) {
+                libraryOpenFailureMessage = nil
+            }
+        } message: {
+            Text(libraryOpenFailureMessage ?? "")
         }
         .sheet(isPresented: $showPrivacy) {
             NavigationStack {
@@ -288,7 +299,13 @@ struct IOSRootView: View {
 
     /// 从书库选中后：加载正文、收起 Sheet，侧栏回到根并聚焦阅读区。
     private func openBookFromLibrary(_ url: URL) {
-        openImported(url, kind: .book)
+        guard openImported(url, kind: .book) else {
+            libraryOpenFailureMessage = BookL10n.format(
+                "ios.library.openFailed",
+                url.lastPathComponent
+            )
+            return
+        }
         document.libraryPresented = false
         guard IOSLayout.usesLibrarySidebar else { return }
         librarySidebarPath = NavigationPath()
@@ -393,7 +410,8 @@ struct IOSRootView: View {
     }
 
     /// 打开文本、aibook、目录，或把一份文本写进讲解、译文。
-    private func openImported(_ url: URL, kind: IOSImportKind) {
+    @discardableResult
+    private func openImported(_ url: URL, kind: IOSImportKind) -> Bool {
         let accessed = url.startAccessingSecurityScopedResource()
         var isDirectory: ObjCBool = false
         let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
@@ -405,7 +423,7 @@ struct IOSRootView: View {
             folderItems = children.filter { ["txt", "aibook"].contains($0.pathExtension.lowercased()) }
                 .sorted { $0.lastPathComponent < $1.lastPathComponent }
             folderPresented = true
-            return
+            return true
         }
         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
         if kind == .book,
@@ -415,9 +433,9 @@ struct IOSRootView: View {
             document.openBundle(bundle) // 原文和各语言稿一起回来
             noteOpenedBook(at: url)
             shell.select(.source)
-            return
+            return true
         }
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return }
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return false }
         switch kind {
         case .explanation:
             document.storeExplanation(text) // 只写当前语言的讲解
@@ -432,6 +450,7 @@ struct IOSRootView: View {
         case .directory:
             break // 文件夹已在上面列出来
         }
+        return true
     }
 
     /// 文稿内打开的书记入最近列表，供侧栏高亮。
@@ -497,7 +516,7 @@ struct IOSRootView: View {
                 .buttonStyle(.bordered)
         }
         .padding(.horizontal, IOSLayout.chromeHorizontalPadding)
-        .padding(.vertical, 10)
+        .padding(.vertical, IOSLayout.chromeVerticalPadding)
         .frame(maxWidth: .infinity)
         .iosPanelChrome(edge: .bottom)
     }

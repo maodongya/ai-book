@@ -112,16 +112,22 @@ struct IOSTranslationPage: View {
     private var empty: some View {
         VStack(spacing: 16) {
             Spacer()
-            Button(BookL10n.string("action.wordTranslation")) {
+            IOSQuickActionButton.emptyState(
+                titleKey: "action.wordTranslation",
+                disabled: settings.isReady && !document.hasSource
+            ) {
                 begin(paragraph: false) // 逐字
             }
-            .disabled(settings.isReady && !document.hasSource)
-            Button(BookL10n.string("action.paragraphTranslation")) {
+            IOSQuickActionButton.emptyState(
+                titleKey: "action.paragraphTranslation",
+                disabled: settings.isReady && !document.hasSource
+            ) {
                 begin(paragraph: true) // 整段
             }
-            .disabled(settings.isReady && !document.hasSource)
             if service.running {
-                Button(BookL10n.string("action.stop")) { service.cancel() }
+                IOSQuickActionButton.emptyState(titleKey: "action.stop") {
+                    service.cancel()
+                }
             }
             if !service.status.isEmpty {
                 Text(service.status) // 正在翻译或失败原因
@@ -132,7 +138,7 @@ struct IOSTranslationPage: View {
             }
             Spacer()
         }
-        .buttonStyle(.borderedProminent)
+        .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
     }
 
     /// 没配模型就离开本页去设置，配好了就按选区或全文翻译。

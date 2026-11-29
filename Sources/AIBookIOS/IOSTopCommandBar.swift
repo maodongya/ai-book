@@ -27,8 +27,8 @@ struct IOSTopCommandBar: View {
                 IOSMicButton(voice: voice, presentation: .commandBar)
             }
             .padding(.horizontal, IOSLayout.chromeHorizontalPadding)
-            .padding(.vertical, 6)
-            .frame(minHeight: 44)
+            .padding(.vertical, IOSLayout.chromeVerticalPadding)
+            .frame(minHeight: IOSLayout.topChromeHitSize)
             if voice.holding || !voice.heard.isEmpty {
                 Text(voice.holding ? BookL10n.string("operation.listening") : voice.heard)
                     .font(.caption)

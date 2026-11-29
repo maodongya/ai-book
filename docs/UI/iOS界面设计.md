@@ -2,6 +2,7 @@
 
 > 文档性质：iPhone 与 iPad 的界面设计。不改 macOS 窗口。  
 > Mac 见 [Mac界面设计.md](./Mac界面设计.md)。  
+> **界面优化方案**：iPhone → [`iphone优化方案.md`](./iphone优化方案.md)；iPad → [`Ipad优化方案.md`](./Ipad优化方案.md)。  
 > 本文只定界面，不改 `ContentView` 或 Mac 书页。
 
 iOS 和 Mac 读的是同一类书：原文、讲解、翻译、朗读、语音操作、原文补充和 `.aibook`。手机上不能把 Mac 的书桌缩进来。Mac 是左右同时摊开；iOS 一次把一件事铺满屏幕，需要对照时再进入对照，而不是永远挤出半页书脊。
@@ -135,7 +136,7 @@ iPhone 横屏
 
 阅读页不提供讲解和翻译。要问模型，点 **关闭**，回到进入阅读前的那一页。
 
-实现细节与 iPad 界面优化路线见 [`Ipad优化方案.md`](./Ipad优化方案.md)。
+实现细节见 [`Ipad优化方案.md`](./Ipad优化方案.md)（iPad）、[`iphone优化方案.md`](./iphone优化方案.md)（iPhone）。
 
 ---
 

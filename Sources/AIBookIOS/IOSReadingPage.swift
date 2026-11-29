@@ -303,6 +303,9 @@ struct IOSReadingPage: View {
         pages: [IOSBookPaginator.Page]
     ) {
         let next = min(max(index + delta, 0), pageCount - 1) // 首页再向右留在首页
+        if delta != 0, next != index {
+            IOSReadingHaptics.pageTurn()
+        }
         let anchor = pages.indices.contains(next) ? pages[next].range.location : document.readingCharacterAnchor
         document.rememberReading(pageIndex: next, characterAnchor: anchor)
     }

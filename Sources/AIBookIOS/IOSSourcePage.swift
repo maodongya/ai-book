@@ -34,7 +34,7 @@ struct IOSSourcePage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(IOSPaper.page)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 0) {
+            VStack(spacing: IOSLayout.phoneSelectionStackSpacing) {
                 if !document.selection.isEmpty {
                     selectionBar
                 }
@@ -88,16 +88,16 @@ struct IOSSourcePage: View {
     /// 还没打开书时，打开文件仍留在编辑器上方。
     private var empty: some View {
         HStack(spacing: 12) {
-            Button(BookL10n.string("welcome.openTextFile")) {
+            IOSQuickActionButton.emptyState(titleKey: "welcome.openTextFile") {
                 document.libraryPresented = true // 先列出应用里的文本，取消能回来
             }
-            .buttonStyle(.borderedProminent)
-            Button(BookL10n.string("action.openDirectoryShort")) {
+            IOSQuickActionButton.emptyState(titleKey: "action.openDirectoryShort") {
                 document.importKind = .directory // 只选文件夹，和打开文件分开
             }
-            .buttonStyle(.bordered)
         }
+        .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
         .padding(.top, IOSLayout.bodyTextTopPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// 可编辑正文。选中后才出现上面的三条。
@@ -124,7 +124,7 @@ struct IOSSourcePage: View {
 
     /// 选区条：与底栏快捷按钮同墨色描边样式。
     private var selectionBar: some View {
-        IOSQuickActionBar {
+        IOSQuickActionBar(verticalPadding: IOSLayout.selectionBarVerticalPadding) {
             IOSQuickActionButton(titleKey: "action.explainSelection") {
                 shell.select(.explanation) // 切到讲解页，选区留在 document 上
             }

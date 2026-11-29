@@ -2,7 +2,7 @@ import UIKit
 
 /// iOS 阅读分页。`contentSize` 已是扣除边距后的可排字区域（见 `IOSReadingMetrics`）。
 enum IOSBookPaginator {
-    static let paragraphSpacing: CGFloat = 14
+    static var paragraphSpacing: CGFloat { IOSLayout.bookParagraphSpacing }
 
     struct Page: Equatable {
         let text: String
@@ -14,8 +14,9 @@ enum IOSBookPaginator {
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.lineSpacing = typography.readingLineSpacing
         paragraphStyle.paragraphSpacing = paragraphSpacing
+        let size = IOSLayout.effectiveReadingFontSize(typography.readingSize)
         return [
-            .font: typography.uiFont(size: typography.readingSize),
+            .font: typography.uiFont(size: size),
             .paragraphStyle: paragraphStyle,
             .foregroundColor: textColor,
         ]

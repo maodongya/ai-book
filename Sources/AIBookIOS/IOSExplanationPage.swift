@@ -82,10 +82,17 @@ struct IOSExplanationPage: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
             }
-            followUpBar // 键盘弹起时贴在键盘上，由系统安全区处理
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(IOSPaper.page)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !document.explanation.isEmpty {
+                followUpBar
+                    .background(IOSPaper.panel)
+                    .iosPanelChrome(edge: .top)
+                    .iosKeyboardAdaptivePadding()
+            }
+        }
     }
 
     /// 已生成的语言。只有一种时不占地方。
@@ -126,16 +133,20 @@ struct IOSExplanationPage: View {
     private var empty: some View {
         VStack(spacing: 16) {
             Spacer()
-            Button(BookL10n.string("action.explainSelection")) {
+            IOSQuickActionButton.emptyState(
+                titleKey: "action.explainSelection",
+                disabled: settings.isReady && document.selection.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ) {
                 openOrExplain(selectionOnly: true) // 没有选区时按钮不可用
             }
-            .disabled(settings.isReady && document.selection.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            Button(BookL10n.string("action.explainFull")) {
+            IOSQuickActionButton.emptyState(
+                titleKey: "action.explainFull",
+                disabled: settings.isReady && !document.hasSource
+            ) {
                 openOrExplain(selectionOnly: false)
             }
-            .disabled(settings.isReady && !document.hasSource)
             if service.running {
-                Button(BookL10n.string("action.stop")) {
+                IOSQuickActionButton.emptyState(titleKey: "action.stop") {
                     service.cancel() // 这一轮不再写回
                 }
             }
@@ -153,7 +164,7 @@ struct IOSExplanationPage: View {
             }
             Spacer()
         }
-        .buttonStyle(.borderedProminent)
+        .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
     }
 
     /// 追问输入。这一版只留下输入条，发送仍等模型接到 iOS。

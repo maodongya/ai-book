@@ -47,7 +47,7 @@ struct IOSTypographyPreviewPanel: View {
             }
             .frame(height: IOSLayout.typographyPreviewHeight)
             .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: true))
-            .padding(.vertical, 12)
+            .padding(.vertical, IOSLayout.bodyTextTopPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(IOSPaper.page)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))

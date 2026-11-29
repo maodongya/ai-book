@@ -35,8 +35,10 @@ struct IOSUnifiedTopMenu: View {
                 .font(.title2)
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(IOSPaper.ink)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(minWidth: 44, minHeight: 44)
+        .frame(width: IOSLayout.topChromeHitSize, height: IOSLayout.topChromeHitSize)
+        .contentShape(Rectangle())
         .accessibilityLabel(BookL10n.string("help.panelOverflow"))
         .confirmationDialog(BookL10n.string("action.newSource"), isPresented: $confirmNew, titleVisibility: .visible) {
             Button(BookL10n.string("action.newSource"), role: .destructive) {

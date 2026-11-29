@@ -179,6 +179,34 @@ final class IOSShellTests: XCTestCase {
         XCTAssertEqual(IOSLayout.bottomTabSelectionIndicatorHeight, 2)
     }
 
+    func testPhoneLandscapeIconsOnlyTabBarIC1() {
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertTrue(IOSLayout.phoneLandscapeIconsOnlyTabBar(verticalSizeClass: .compact))
+            XCTAssertFalse(IOSLayout.phoneLandscapeIconsOnlyTabBar(verticalSizeClass: .regular))
+        } else {
+            XCTAssertFalse(IOSLayout.phoneLandscapeIconsOnlyTabBar(verticalSizeClass: .compact))
+        }
+    }
+
+    func testPhoneReadingFontSizeFloorIB4() {
+        XCTAssertEqual(IOSLayout.phoneReadingFontSizeFloor, 16)
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertEqual(IOSLayout.effectiveReadingFontSize(14), 16)
+            XCTAssertEqual(IOSLayout.effectiveReadingFontSize(18), 18)
+        } else {
+            XCTAssertEqual(IOSLayout.effectiveReadingFontSize(14), 14)
+        }
+    }
+
+    func testBookParagraphSpacingMatchesIA2() {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertEqual(IOSLayout.bookParagraphSpacing, 14)
+        } else {
+            XCTAssertEqual(IOSLayout.bookParagraphSpacing, 15)
+        }
+        XCTAssertEqual(IOSBookPaginator.paragraphSpacing, IOSLayout.bookParagraphSpacing)
+    }
+
     func testRecentLibraryRespectsMaxEntries() {
         XCTAssertEqual(IOSRecentLibrary.maxEntries, 12)
         let folder = FileManager.default.temporaryDirectory

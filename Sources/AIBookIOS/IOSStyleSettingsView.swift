@@ -6,8 +6,15 @@ struct IOSStyleSettingsView: View {
     @ObservedObject var styleManager: BookStyleManager
     @ObservedObject var localization: IOSLocalizationSettings
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @AppStorage(IOSLayout.phoneTypographyHintStorageKey) private var phoneTypographyHintShown = false
+    @AppStorage(IOSLayout.phoneDynamicTypeClampHintStorageKey) private var phoneDynamicTypeClampHintShown = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private var showsDynamicTypeClampHint: Bool {
+        !isPad && dynamicTypeSize >= .xxxLarge
+    }
 
     private var presetColumns: [GridItem] {
         Array(
@@ -86,6 +93,8 @@ struct IOSStyleSettingsView: View {
     /// 阅读字体与字号，与 Mac 目录项一致；旁侧实时预览。
     private var typographySection: some View {
         VStack(alignment: .leading, spacing: 10) {
+            phoneTypographyHintBanner
+            phoneDynamicTypeClampHintBanner
             Text(BookL10n.string("label.readingTypography"))
                 .font(.headline)
                 .foregroundStyle(IOSPaper.ink)
@@ -104,6 +113,54 @@ struct IOSStyleSettingsView: View {
                 }
             }
             IOSTypographyPreviewPanel(styleManager: styleManager)
+        }
+    }
+
+    /// iPhone 首次进入外观时提示推荐字号/字体（阶段 I-A1）。
+    @ViewBuilder
+    private var phoneTypographyHintBanner: some View {
+        if !isPad, !phoneTypographyHintShown {
+            HStack(alignment: .top, spacing: 10) {
+                Text(BookL10n.string("ios.settings.phoneTypographyHint"))
+                    .font(.footnote)
+                    .foregroundStyle(IOSPaper.ink)
+                Spacer(minLength: 4)
+                Button(BookL10n.string("alert.cancel")) {
+                    phoneTypographyHintShown = true
+                }
+                .font(.footnote.weight(.medium))
+            }
+            .padding(IOSLayout.chromeVerticalPadding)
+            .background(IOSPaper.panel, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(IOSPaper.panelBorder, lineWidth: 1)
+            }
+            .accessibilityIdentifier("ios.settings.phoneTypographyHint")
+        }
+    }
+
+    /// 系统特大字时说明正文不低于 16pt（阶段 I-B4）。
+    @ViewBuilder
+    private var phoneDynamicTypeClampHintBanner: some View {
+        if showsDynamicTypeClampHint, !phoneDynamicTypeClampHintShown {
+            HStack(alignment: .top, spacing: 10) {
+                Text(BookL10n.string("ios.settings.phoneDynamicTypeClampHint"))
+                    .font(.footnote)
+                    .foregroundStyle(IOSPaper.ink)
+                Spacer(minLength: 4)
+                Button(BookL10n.string("alert.cancel")) {
+                    phoneDynamicTypeClampHintShown = true
+                }
+                .font(.footnote.weight(.medium))
+            }
+            .padding(IOSLayout.chromeVerticalPadding)
+            .background(IOSPaper.panel, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(IOSPaper.panelBorder, lineWidth: 1)
+            }
+            .accessibilityIdentifier("ios.settings.phoneDynamicTypeClampHint")
         }
     }
 

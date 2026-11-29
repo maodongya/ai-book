@@ -142,7 +142,8 @@ private struct IOSCompareEditableOtherCell: View {
 
     var body: some View {
         let tokens = styleManager.tokens
-        let font = tokens.typography.uiFont(size: tokens.typography.readingSize)
+        let size = IOSLayout.effectiveReadingFontSize(tokens.typography.readingSize)
+        let font = tokens.typography.uiFont(size: size)
         let fill = highlighted ? UIColor(IOSPaper.ink.opacity(0.1)) : nil
         IOSCompareGrowingTextView(
             text: $draft,

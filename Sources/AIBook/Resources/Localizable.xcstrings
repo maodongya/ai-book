@@ -40145,6 +40145,214 @@
         }
       }
     },
+    "ios.settings.phoneDynamicTypeClampHint": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统特大字号下，正文仍不小于 16pt，可在上方字号选项中微调。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With very large system text, body reading stays at least 16 pt; adjust the size picker above."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムの特大文字でも本文は 16pt 未満になりません。上のサイズで調整できます。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei sehr großer Systemschrift bleibt der Fließtext mindestens 16 pt; oben anpassen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En très grande taille système, le corps reste à au moins 16 pt ; ajustez le sélecteur ci-dessus."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con testo di sistema molto grande, il corpo resta almeno 16 pt; regola il selettore sopra."
+          }
+        },
+        "la": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In maxima litterarum magnitudine systematis, corpus saltem 16 pt manet; supra muta."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Με πολύ μεγάλο σύστημα γραμματοσειράς, το κείμενο είναι τουλάχιστον 16pt."
+          }
+        }
+      }
+    },
+    "ios.settings.phoneTypographyHint": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 建议字号 17–18、字体苹方或楷体，阅读更舒适。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On iPhone, 17–18 pt with PingFang or Kai is recommended for comfortable reading."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone では 17–18pt と苹方・楷体の組み合わせを推奨します。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem iPhone empfehlen sich 17–18 pt mit PingFang oder Kai."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur iPhone : 17–18 pt avec PingFang ou Kai pour une lecture confortable."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su iPhone, 17–18 pt con PingFang o Kai per una lettura più comoda."
+          }
+        },
+        "la": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In iPhone, 17–18 pt cum PingFang vel Kai commendantur."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Στο iPhone, συνιστάται 17–18pt με PingFang ή Kai."
+          }
+        }
+      }
+    },
+    "ios.library.openFailed.title": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could Not Open"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開けません"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen fehlgeschlagen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouverture impossible"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile aprire"
+          }
+        },
+        "la": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aperi non potest"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν ήταν δυνατό το άνοιγμα"
+          }
+        }
+      }
+    },
+    "ios.library.openFailed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取「%@」。请确认文件完整且为文本或 .aibook。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read “%@”. Check that the file is valid text or .aibook."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を読み込めません。テキストまたは .aibook か確認してください。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ konnte nicht gelesen werden. Prüfen Sie Text- oder .aibook-Format."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire « %@ ». Vérifiez le format texte ou .aibook."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile leggere “%@”. Verifica testo o .aibook."
+          }
+        },
+        "la": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legere “%@” non potest. Vide ut textus vel .aibook sit."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν ήταν δυνατή η ανάγνωση του «%@»."
+          }
+        }
+      }
+    },
     "ios.library.onDevice": {
       "localizations": {
         "zh-Hans": {
