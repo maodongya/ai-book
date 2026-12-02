@@ -26,11 +26,7 @@ struct IOSExplanationPage: View {
         let typography = styleManager.tokens.typography
         VStack(spacing: 0) {
             if !inSplitColumn {
-                IOSPageHeading(
-                    titleKey: "target.explanation",
-                    shell: shell.learningPaneFocus == .trailing ? shell : nil,
-                    splitFocusSide: shell.learningPaneFocus == .trailing ? .trailing : nil
-                )
+                IOSPageHeading(titleKey: "target.explanation")
             }
             if !service.status.isEmpty {
                 Text(service.status) // 正在讲解或失败原因

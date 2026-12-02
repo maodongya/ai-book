@@ -25,11 +25,8 @@ struct IOSTranslationPage: View {
         let typography = styleManager.tokens.typography
         VStack(spacing: 0) {
             if !inSplitColumn {
-                IOSPageHeading(
-                    titleKey: "target.translation",
-                    shell: shell.learningPaneFocus == .trailing ? shell : nil,
-                    splitFocusSide: shell.learningPaneFocus == .trailing ? .trailing : nil
-                )
+                // 右全屏时 `IOSSplitAssistantPane.assistantFocusChrome` 已带全屏钮，标题行不再重复。
+                IOSPageHeading(titleKey: "target.translation")
             }
             if document.translation.isEmpty {
                 empty // 还没有译文，不显示语言分段
