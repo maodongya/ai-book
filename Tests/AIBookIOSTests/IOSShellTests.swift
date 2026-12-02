@@ -41,6 +41,22 @@ final class IOSShellTests: XCTestCase {
         XCTAssertTrue(IOSLayout.usesSideBySide(width: 1180))
     }
 
+    /// 讲解与翻译之间切换时保留右全屏；回原文或设置则恢复双栏。
+    @MainActor
+    func testLearningPaneFocusSurvivesAssistantTabSwitch() {
+        let shell = IOSShellModel()
+        shell.setLearningPaneFocus(.trailing)
+        shell.select(.translation)
+        XCTAssertEqual(shell.learningPaneFocus, .trailing)
+        shell.select(.explanation)
+        XCTAssertEqual(shell.learningPaneFocus, .trailing)
+        shell.select(.source)
+        XCTAssertEqual(shell.learningPaneFocus, .both)
+        shell.setLearningPaneFocus(.trailing)
+        shell.select(.settings)
+        XCTAssertEqual(shell.learningPaneFocus, .both)
+    }
+
     /// 进入阅读后气泡消失，返回时回到原来的页。
     @MainActor
     func testReadingHidesTheBubbleAndReturnsToThePreviousPage() {

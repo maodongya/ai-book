@@ -15,11 +15,15 @@ struct IOSReadingPage: View {
     @State private var keyboardLayoutSize: CGSize = .zero
     @State private var keyboardSafeTop: CGFloat = 0
     @State private var keyboardSafeBottom: CGFloat = 0
+    @State private var layoutPages: [IOSBookPaginator.Page] = [
+        IOSBookPaginator.Page(text: "", range: NSRange(location: 0, length: 0)),
+    ]
+    @State private var paginationCacheKey: IOSReadingMetrics.PaginationCacheKey?
+    @State private var geometryPaginationTask: Task<Void, Never>?
 
     var body: some View {
         let _ = styleManager.revision // 切预设时阅读页墨色与字体一起变
         GeometryReader { geo in
-            let layoutPages = paginatedPages(in: geo, chromeVisible: paginationChromeVisible)
             let count = max(layoutPages.count, 1)
             let index = resolvedIndex(in: layoutPages)
             ZStack {
@@ -46,28 +50,30 @@ struct IOSReadingPage: View {
                     )
                 }
             }
-            .onAppear { scheduleChromeHide() }
-            .onChange(of: styleManager.revision) { _, _ in
-                syncIndexAfterRepagination(layoutPages)
-            }
-            .onChange(of: geo.size) { _, _ in
-                syncIndexAfterRepagination(layoutPages)
-            }
-            .onChange(of: chromeVisible) { _, visible in
-                schedulePaginationForChrome(visible, in: geo)
-            }
-            .onChange(of: paginationChromeVisible) { _, _ in
-                syncIndexAfterRepagination(paginatedPages(in: geo, chromeVisible: paginationChromeVisible))
-            }
             .onAppear {
                 keyboardLayoutSize = geo.size
                 keyboardSafeTop = geo.safeAreaInsets.top
                 keyboardSafeBottom = geo.safeAreaInsets.bottom
+                refreshLayoutPages(in: geo, chromeVisible: paginationChromeVisible, force: true)
+                scheduleChromeHide()
+            }
+            .onChange(of: document.source) { _, _ in
+                refreshLayoutPages(in: geo, chromeVisible: paginationChromeVisible, force: true)
+            }
+            .onChange(of: styleManager.revision) { _, _ in
+                refreshLayoutPages(in: geo, chromeVisible: paginationChromeVisible, force: true)
             }
             .onChange(of: geo.size) { _, size in
                 keyboardLayoutSize = size
                 keyboardSafeTop = geo.safeAreaInsets.top
                 keyboardSafeBottom = geo.safeAreaInsets.bottom
+                scheduleGeometryPaginationRefresh(in: geo, chromeVisible: paginationChromeVisible)
+            }
+            .onChange(of: chromeVisible) { _, visible in
+                schedulePaginationForChrome(visible, in: geo)
+            }
+            .onChange(of: paginationChromeVisible) { _, _ in
+                refreshLayoutPages(in: geo, chromeVisible: paginationChromeVisible, force: true)
             }
             .focusable()
             .onKeyPress(.leftArrow) {
@@ -175,14 +181,37 @@ struct IOSReadingPage: View {
         .iosPanelChrome(edge: .bottom)
     }
 
-    private func paginatedPages(in geo: GeometryProxy, chromeVisible: Bool) -> [IOSBookPaginator.Page] {
-        let typography = styleManager.tokens.typography
-        let contentSize = IOSReadingMetrics.paginationContentSize(in: geo, chromeVisible: chromeVisible)
-        let pages = IOSBookPaginator.paginate(text: document.source, contentSize: contentSize, typography: typography)
-        if pages.isEmpty {
-            return [IOSBookPaginator.Page(text: "", range: NSRange(location: 0, length: 0))]
+    private func scheduleGeometryPaginationRefresh(in geo: GeometryProxy, chromeVisible: Bool) {
+        geometryPaginationTask?.cancel()
+        geometryPaginationTask = Task {
+            try? await Task.sleep(for: .milliseconds(80))
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                refreshLayoutPages(in: geo, chromeVisible: chromeVisible)
+            }
         }
-        return pages
+    }
+
+    private func refreshLayoutPages(in geo: GeometryProxy, chromeVisible: Bool, force: Bool = false) {
+        let contentSize = IOSReadingMetrics.paginationContentSize(in: geo, chromeVisible: chromeVisible)
+        refreshLayoutPages(contentSize: contentSize, chromeVisible: chromeVisible, force: force)
+    }
+
+    private func refreshLayoutPages(contentSize: CGSize, chromeVisible: Bool, force: Bool = false) {
+        let key = IOSReadingMetrics.PaginationCacheKey.make(
+            source: document.source,
+            contentSize: contentSize,
+            styleRevision: styleManager.revision,
+            chromeVisible: chromeVisible
+        )
+        guard force || key != paginationCacheKey else { return }
+        paginationCacheKey = key
+        let typography = styleManager.tokens.typography
+        let pages = IOSBookPaginator.paginate(text: document.source, contentSize: contentSize, typography: typography)
+        layoutPages = pages.isEmpty
+            ? [IOSBookPaginator.Page(text: "", range: NSRange(location: 0, length: 0))]
+            : pages
+        syncIndexAfterRepagination(layoutPages)
     }
 
     private func resolvedIndex(in pages: [IOSBookPaginator.Page]) -> Int {
@@ -195,10 +224,9 @@ struct IOSReadingPage: View {
 
     private func syncIndexAfterRepagination(_ pages: [IOSBookPaginator.Page]) {
         let index = resolvedIndex(in: pages)
-        document.readingIndex = index
-        if pages.indices.contains(index) {
-            document.readingCharacterAnchor = pages[index].range.location
-        }
+        let anchor = pages.indices.contains(index) ? pages[index].range.location : document.readingCharacterAnchor
+        guard document.readingIndex != index || document.readingCharacterAnchor != anchor else { return }
+        document.rememberReading(pageIndex: index, characterAnchor: anchor)
     }
 
     private func pageText(_ pages: [IOSBookPaginator.Page], index: Int) -> String {
@@ -272,28 +300,20 @@ struct IOSReadingPage: View {
 
     private func turnPage(by delta: Int) {
         guard keyboardLayoutSize.width > 0, document.hasSource else { return }
-        let pages = paginatedPagesForKeyboard()
+        let contentSize = IOSReadingMetrics.paginationContentSize(
+            containerSize: IOSReadingMetrics.quantizedContainerSize(keyboardLayoutSize),
+            safeAreaTop: keyboardSafeTop,
+            safeAreaBottom: keyboardSafeBottom,
+            chromeVisible: paginationChromeVisible
+        )
+        refreshLayoutPages(contentSize: contentSize, chromeVisible: paginationChromeVisible)
+        let pages = layoutPages
         let count = max(pages.count, 1)
         let index = resolvedIndex(in: pages)
         apply(delta, pageCount: count, index: index, pages: pages)
         if delta != 0 {
             withAnimation { chromeVisible = false }
         }
-    }
-
-    private func paginatedPagesForKeyboard() -> [IOSBookPaginator.Page] {
-        let typography = styleManager.tokens.typography
-        let contentSize = IOSReadingMetrics.paginationContentSize(
-            containerSize: keyboardLayoutSize,
-            safeAreaTop: keyboardSafeTop,
-            safeAreaBottom: keyboardSafeBottom,
-            chromeVisible: paginationChromeVisible
-        )
-        let pages = IOSBookPaginator.paginate(text: document.source, contentSize: contentSize, typography: typography)
-        if pages.isEmpty {
-            return [IOSBookPaginator.Page(text: "", range: NSRange(location: 0, length: 0))]
-        }
-        return pages
     }
 
     private func apply(

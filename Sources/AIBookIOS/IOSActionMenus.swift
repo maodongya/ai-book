@@ -3,6 +3,8 @@ import SwiftUI
 /// 页顶标题。菜单与麦克风在根级顶栏 safeAreaInset。
 struct IOSPageHeading: View {
     let titleKey: String
+    var shell: IOSShellModel?
+    var splitFocusSide: IOSLearningPaneSide?
 
     var body: some View {
         HStack(spacing: 8) {
@@ -11,6 +13,9 @@ struct IOSPageHeading: View {
                 .foregroundStyle(IOSPaper.ink)
                 .lineLimit(2)
             Spacer(minLength: 0)
+            if let shell, let splitFocusSide {
+                IOSLearningPaneFocusButton(shell: shell, side: splitFocusSide)
+            }
         }
         .padding(.horizontal, IOSLayout.pageTitleHorizontalPadding)
         .padding(.top, IOSLayout.pageTitleTopPadding)

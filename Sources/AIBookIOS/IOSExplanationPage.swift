@@ -25,7 +25,11 @@ struct IOSExplanationPage: View {
         let _ = styleManager.revision
         let typography = styleManager.tokens.typography
         VStack(spacing: 0) {
-            IOSPageHeading(titleKey: "target.explanation")
+            IOSPageHeading(
+                titleKey: "target.explanation",
+                shell: inSplitColumn ? shell : nil,
+                splitFocusSide: inSplitColumn ? .trailing : nil
+            )
             if !service.status.isEmpty {
                 Text(service.status) // 正在讲解或失败原因
                     .font(.footnote)

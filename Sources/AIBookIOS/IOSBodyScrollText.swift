@@ -19,6 +19,13 @@ struct IOSBodyScrollReader: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: IOSSourceTextView, context: Context) {
+        uiView.typingAttributes = IOSBookPaginator.readingAttributes(typography: typography, textColor: ink)
+        let width = uiView.bounds.width
+        if width > 1 {
+            uiView.layoutWidth = width
+            IOSBodyText.updateContainerWidth(uiView, width: width)
+        }
+        guard uiView.text != text else { return }
         IOSBodyText.applyTypography(to: uiView, text: text, typography: typography, ink: ink)
     }
 }
@@ -48,6 +55,11 @@ struct IOSBodyScrollEditor: UIViewRepresentable {
     func updateUIView(_ uiView: IOSSourceTextView, context: Context) {
         context.coordinator.parent = self
         uiView.typingAttributes = IOSBookPaginator.readingAttributes(typography: typography, textColor: ink)
+        let width = uiView.bounds.width
+        if width > 1 {
+            uiView.layoutWidth = width
+            IOSBodyText.updateContainerWidth(uiView, width: width)
+        }
         guard uiView.text != text else { return }
         IOSBodyText.applyTypography(to: uiView, text: text, typography: typography, ink: ink)
     }

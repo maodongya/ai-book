@@ -28,7 +28,7 @@ struct IOSSourceEditor: UIViewRepresentable {
         uiView.isScrollEnabled = true
         uiView.typingAttributes = IOSBookPaginator.readingAttributes(typography: typography, textColor: ink)
         let width = uiView.bounds.width
-        if width > 1 {
+        if width > 1, abs(width - uiView.layoutWidth) > 0.5 {
             uiView.layoutWidth = width
             IOSBodyText.updateContainerWidth(uiView, width: width)
         }
@@ -63,10 +63,12 @@ struct IOSSourceEditor: UIViewRepresentable {
 
 final class IOSSourceTextView: UITextView {
     var layoutWidth: CGFloat = 0
+    private var lastLaidOutWidth: CGFloat = 0
 
     override func layoutSubviews() {
         let width = layoutWidth > 1 ? layoutWidth : bounds.width
-        if width > 1 {
+        if width > 1, abs(width - lastLaidOutWidth) > 0.5 {
+            lastLaidOutWidth = width
             IOSBodyText.updateContainerWidth(self, width: width)
         }
         super.layoutSubviews()

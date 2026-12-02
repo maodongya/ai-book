@@ -9,6 +9,8 @@ final class IOSShellModel: ObservableObject {
     @Published private(set) var readingImmersive = false
     /// 进入阅读之前停在哪一页，返回时回到那里。
     private var pageBeforeReading: IOSPage = .source
+    /// iPad 宽屏双栏时的焦点，与 Mac 学习模式一致。
+    @Published private(set) var learningPaneFocus: IOSLearningPaneFocus = .both
 
     var showsBubble: Bool { !readingImmersive }
 
@@ -20,6 +22,7 @@ final class IOSShellModel: ObservableObject {
         if self.page == .reading {
             readingImmersive = false
         }
+        reconcileLearningPaneFocus(whenLeaving: self.page, entering: page)
         self.page = page
     }
 
@@ -27,6 +30,7 @@ final class IOSShellModel: ObservableObject {
         if page != .reading {
             pageBeforeReading = page
         }
+        learningPaneFocus = .both
         page = .reading
         readingImmersive = true
     }
@@ -34,5 +38,32 @@ final class IOSShellModel: ObservableObject {
     func exitReading() {
         page = pageBeforeReading
         readingImmersive = false
+    }
+
+    func setLearningPaneFocus(_ focus: IOSLearningPaneFocus) {
+        guard learningPaneFocus != focus else { return }
+        learningPaneFocus = focus
+    }
+
+    func toggleLearningPaneFocus(for side: IOSLearningPaneSide) {
+        switch side {
+        case .leading:
+            setLearningPaneFocus(learningPaneFocus == .leading ? .both : .leading)
+        case .trailing:
+            setLearningPaneFocus(learningPaneFocus == .trailing ? .both : .trailing)
+        }
+    }
+
+    private func reconcileLearningPaneFocus(whenLeaving old: IOSPage, entering new: IOSPage) {
+        if new == .settings || new == .reading {
+            learningPaneFocus = .both
+            return
+        }
+        guard learningPaneFocus != .both else { return }
+        let leavingAssistant = old.sitsBesideSource
+        let enteringAssistant = new.sitsBesideSource
+        if !enteringAssistant || !leavingAssistant {
+            learningPaneFocus = .both
+        }
     }
 }

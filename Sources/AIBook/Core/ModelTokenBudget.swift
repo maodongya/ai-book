@@ -74,20 +74,6 @@ struct ModelTokenBudget: Equatable {
     }
 }
 
-/// token 数量的短显示：≥100万用 M，≥1000 用 k。
-enum TokenDisplay {
-    /// 进度条和拦截文案共用，改格式只改这里。
-    static func format(_ tokens: Int) -> String {
-        if tokens >= 1_000_000 {
-            return String(format: "%.1fM", Double(tokens) / 1_000_000.0) // 百万级窗口
-        }
-        if tokens >= 1000 {
-            return String(format: "%.1fk", Double(tokens) / 1000.0)
-        }
-        return "\(tokens)" // 三位数以内不缩写，避免 0.2k
-    }
-}
-
 /// API 没回 usage 时的粗估（中英/代码混排）。只估数量，不当事后对账。
 enum TokenEstimator {
     /// 单段文本：CJK 多则按更少字/token 估。

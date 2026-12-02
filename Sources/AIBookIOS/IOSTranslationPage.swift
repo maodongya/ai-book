@@ -24,7 +24,11 @@ struct IOSTranslationPage: View {
         let _ = styleManager.revision
         let typography = styleManager.tokens.typography
         VStack(spacing: 0) {
-            IOSPageHeading(titleKey: "target.translation")
+            IOSPageHeading(
+                titleKey: "target.translation",
+                shell: inSplitColumn ? shell : nil,
+                splitFocusSide: inSplitColumn ? .trailing : nil
+            )
             if document.translation.isEmpty {
                 empty // 还没有译文，不显示语言分段
             } else {

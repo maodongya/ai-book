@@ -1,9 +1,10 @@
 import Foundation
 
-/// 读书通道模型设置。与 Mac 共用 `aiBook.book.*` 键；旧 `aiBook.ios.*` 首次启动会迁过来。
+/// 读书通道模型设置。与 Mac `AppSettings` 读书档案共用 `aiBook.book.*` 与 `LLMProfileStore`。
 @MainActor
 final class IOSModelSettings: ObservableObject {
     private enum Key {
+        static let provider = "aiBook.book.provider"
         static let baseURL = "aiBook.book.baseURL"
         static let model = "aiBook.book.model"
         static let apiKey = "aiBook.book.apiKey"
@@ -13,59 +14,137 @@ final class IOSModelSettings: ObservableObject {
         static let legacyApiKey = "aiBook.ios.apiKey"
     }
 
+    @Published var bookProvider: LLMProvider {
+        didSet {
+            guard bookProvider != oldValue else { return }
+            guard !suppressBookProfilePersistence else { return }
+            persistBookProfile(for: oldValue)
+            defaults.set(bookProvider.rawValue, forKey: Key.provider)
+            loadBookProfile(for: bookProvider)
+        }
+    }
+
     @Published var baseURL: String {
-        didSet { defaults.set(baseURL, forKey: Key.baseURL) }
+        didSet {
+            defaults.set(baseURL, forKey: Key.baseURL)
+            guard !suppressBookProfilePersistence else { return }
+            persistBookProfile(for: bookProvider)
+        }
     }
+
     @Published var model: String {
-        didSet { defaults.set(model, forKey: Key.model) }
+        didSet {
+            defaults.set(model, forKey: Key.model)
+            guard !suppressBookProfilePersistence else { return }
+            persistBookProfile(for: bookProvider)
+        }
     }
+
     @Published var apiKey: String {
-        didSet { defaults.set(apiKey, forKey: Key.apiKey) }
+        didSet {
+            defaults.set(apiKey, forKey: Key.apiKey)
+            guard !suppressBookProfilePersistence else { return }
+            persistBookProfile(for: bookProvider)
+        }
     }
+
     @Published var bookContextPercent: Double {
         didSet { defaults.set(bookContextPercent, forKey: Key.contextPercent) }
     }
 
     private let defaults: UserDefaults
+    private var suppressBookProfilePersistence = false
 
     var isReady: Bool {
-        !baseURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        LLMProfileStore.isConfigured(for: bookProvider, scope: .book)
+    }
+
+    var configuredBookProviders: [LLMProvider] {
+        LLMProfileStore.configuredProviders(scope: .book)
+    }
+
+    var bookLLMDisplayLabel: String {
+        LLMConnector.displayLabel(provider: bookProvider, model: model)
     }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        suppressBookProfilePersistence = true
+        defer { suppressBookProfilePersistence = false }
+
         Self.migrateLegacyIOSKeysIfNeeded(defaults: defaults)
+        LLMProfileStore.migrateLegacyFlatStorageIfNeeded()
 
-        let storedURL = defaults.string(forKey: Key.baseURL) ?? ""
-        let storedModel = defaults.string(forKey: Key.model) ?? ""
-        let storedKey = defaults.string(forKey: Key.apiKey) ?? ""
-        let untouchedOpenAI = storedKey.isEmpty
-            && (storedURL.isEmpty || storedURL == "https://api.openai.com/v1")
-            && (storedModel.isEmpty || storedModel == "gpt-4o-mini")
-        let deepSeekURL = "https://api.deepseek.com/v1"
-        let deepSeekModel = "deepseek-chat"
-        if untouchedOpenAI {
-            baseURL = deepSeekURL
-            model = deepSeekModel
-            defaults.set(deepSeekURL, forKey: Key.baseURL)
-            defaults.set(deepSeekModel, forKey: Key.model)
-        } else {
-            baseURL = storedURL.isEmpty ? deepSeekURL : storedURL
-            model = storedModel.isEmpty ? deepSeekModel : storedModel
+        let storedBookProvider = defaults.string(forKey: Key.provider)
+        let bookWasLocal = storedBookProvider == LLMProvider.retiredLocalRawValue
+        var resolvedBookProvider = LLMProvider.resolved(stored: storedBookProvider, fallback: .openAI)
+        let bookProfile = LLMProfileStore.profile(for: resolvedBookProvider, scope: .book)
+        var resolvedBookURL = defaults.string(forKey: Key.baseURL)
+            ?? (bookProfile.baseURL.isEmpty ? resolvedBookProvider.defaultBaseURL : bookProfile.baseURL)
+        var resolvedBookModel = defaults.string(forKey: Key.model)
+            ?? (bookProfile.model.isEmpty ? resolvedBookProvider.defaultModel : bookProfile.model)
+        var resolvedBookKey = defaults.string(forKey: Key.apiKey) ?? bookProfile.apiKey
+        let bookStillLocal = bookWasLocal
+            || (storedBookProvider == nil && LLMProvider.looksLikeRetiredLocal(baseURL: resolvedBookURL, model: resolvedBookModel))
+        if bookStillLocal {
+            resolvedBookProvider = .openAI
+            if LLMProvider.looksLikeRetiredLocal(baseURL: resolvedBookURL, model: resolvedBookModel) || bookWasLocal {
+                resolvedBookURL = resolvedBookProvider.defaultBaseURL
+                resolvedBookModel = resolvedBookProvider.defaultModel
+                resolvedBookKey = ""
+            }
+            defaults.set(resolvedBookProvider.rawValue, forKey: Key.provider)
+            defaults.set(resolvedBookURL, forKey: Key.baseURL)
+            defaults.set(resolvedBookModel, forKey: Key.model)
+            defaults.set(resolvedBookKey, forKey: Key.apiKey)
         }
-        apiKey = storedKey
-        let storedPercent = defaults.object(forKey: Key.contextPercent) as? Double
-        bookContextPercent = storedPercent ?? 0.35
+
+        bookProvider = resolvedBookProvider
+        baseURL = resolvedBookURL
+        model = resolvedBookModel
+        apiKey = resolvedBookKey
+
+        var storedPercent = defaults.object(forKey: Key.contextPercent) as? Double ?? 50
+        if storedPercent > 0, storedPercent <= 1.0 {
+            storedPercent *= 100
+        }
+        bookContextPercent = storedPercent
     }
 
-    func useDeepSeek() {
-        baseURL = "https://api.deepseek.com/v1"
-        model = "deepseek-chat"
+    func loadBookProfile(for provider: LLMProvider) {
+        suppressBookProfilePersistence = true
+        defer { suppressBookProfilePersistence = false }
+
+        let profile = LLMProfileStore.profile(for: provider, scope: .book)
+        baseURL = profile.baseURL.isEmpty ? provider.defaultBaseURL : profile.baseURL
+        model = profile.model.isEmpty ? provider.defaultModel : profile.model
+        apiKey = profile.apiKey
     }
 
-  private static func migrateLegacyIOSKeysIfNeeded(defaults: UserDefaults) {
+    func applyBookProviderDefaults() {
+        let profile = LLMProfileStore.profile(for: bookProvider, scope: .book)
+        if profile.baseURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            baseURL = bookProvider.defaultBaseURL
+        } else {
+            baseURL = profile.baseURL
+        }
+        if profile.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            model = bookProvider.defaultModel
+        } else {
+            model = profile.model
+        }
+        apiKey = profile.apiKey
+    }
+
+    func persistBookProfile(for provider: LLMProvider) {
+        LLMProfileStore.save(
+            LLMProfile(apiKey: apiKey, baseURL: baseURL, model: model),
+            for: provider,
+            scope: .book
+        )
+    }
+
+    private static func migrateLegacyIOSKeysIfNeeded(defaults: UserDefaults) {
         if defaults.string(forKey: Key.baseURL)?.isEmpty != false,
            let legacy = defaults.string(forKey: Key.legacyBaseURL), !legacy.isEmpty {
             defaults.set(legacy, forKey: Key.baseURL)

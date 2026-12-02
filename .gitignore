@@ -11,6 +11,7 @@ cursor-bridge/package-lock.json
 cursor.local.env
 .aibook/
 book/
+Sources/AIBook/SeedBooks/
 ai-note/
 readme.txt
 run-script.txt

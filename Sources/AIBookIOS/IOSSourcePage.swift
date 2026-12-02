@@ -81,6 +81,9 @@ struct IOSSourcePage: View {
                     .frame(width: 8, height: 8)
             }
             Spacer(minLength: 0)
+            if inSplitColumn || shell.learningPaneFocus == .leading {
+                IOSLearningPaneFocusButton(shell: shell, side: .leading)
+            }
         }
         .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
         .padding(.top, IOSLayout.pageTitleTopPadding)

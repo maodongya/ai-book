@@ -179,6 +179,9 @@ private struct AIBookRootView: View {
             .environmentObject(viewModel)
             .bookStyleEnvironment(styleManager)
             .bookLocalizationEnvironment()
+            .onAppear {
+                MacBundledBooks.installIfNeeded(viewModel: viewModel)
+            }
             .onChange(of: settings.localizationRevision) { _ in
                 viewModel.applyLanguageChange() // 刷新欢迎语等已拼好的中文缓存
             }

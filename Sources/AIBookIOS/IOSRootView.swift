@@ -159,6 +159,11 @@ struct IOSRootView: View {
             .onChange(of: shell.readingImmersive) { _, immersive in
                 libraryColumnVisibility = immersive ? .detailOnly : .automatic
             }
+            .onChange(of: shell.learningPaneFocus) { _, focus in
+                if IOSLayout.usesLibrarySidebar, focus != .both {
+                    libraryColumnVisibility = .detailOnly
+                }
+            }
         } else {
             mainWorkspace
         }
@@ -185,11 +190,16 @@ struct IOSRootView: View {
 
     private var mainWorkspace: some View {
         GeometryReader { geo in
-            let split = IOSLayout.usesSideBySide(width: geo.size.width) && shell.page.sitsBesideSource
+            let wideAssistant = IOSLayout.usesSideBySide(width: geo.size.width) && shell.page.sitsBesideSource
+            let split = wideAssistant && shell.learningPaneFocus == .both
             VStack(spacing: 0) {
                 ZStack(alignment: .topLeading) {
                     IOSPaper.page.ignoresSafeArea()
-                    content(split: split, containerWidth: geo.size.width) // 正文铺满，顶栏用 safeAreaInset 让位
+                    content(
+                        wideAssistant: wideAssistant,
+                        split: split,
+                        containerWidth: geo.size.width
+                    ) // 正文铺满，顶栏用 safeAreaInset 让位
                 }
                 if shell.showsBubble {
                     IOSBottomTabBar(shell: shell, document: document)
@@ -337,17 +347,37 @@ struct IOSRootView: View {
         }
     }
 
-    /// 单页或并排。并排时点讲解或翻译只换右半。
+    /// 单页、并排或 Mac 式左/右全屏。
     @ViewBuilder
-    private func content(split: Bool, containerWidth: CGFloat) -> some View {
+    private func content(wideAssistant: Bool, split: Bool, containerWidth: CGFloat) -> some View {
         if shell.page == .reading {
             IOSReadingPage(document: document, shell: shell, voice: voice)
+        } else if wideAssistant, shell.learningPaneFocus == .trailing {
+            assistantFullWidthPane()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        } else if wideAssistant, shell.learningPaneFocus == .leading {
+            sourcePage(showsPageMenu: false, inSplitColumn: false)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else if split {
             sideBySideColumns(totalWidth: containerWidth)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
             single // 窄于并排宽度，立刻回到单页
         }
+    }
+
+    /// 宽屏右全屏：讲解与翻译分段，占满中间区域。
+    private func assistantFullWidthPane() -> some View {
+        IOSSplitAssistantPane(
+            shell: shell,
+            showsFocusChrome: true,
+            translation: {
+                translationPage(showsPageMenu: false, inSplitColumn: false)
+            },
+            explanation: {
+                explanationPage(showsPageMenu: false, inSplitColumn: false)
+            }
+        )
     }
 
     /// iPhone 和窄 iPad 的整屏。

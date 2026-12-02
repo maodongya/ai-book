@@ -51,12 +51,14 @@ final class IOSReadingTextView: UITextView {
         return 0
     }
 
+    private var lastLaidOutWidth: CGFloat = 0
+
     override func layoutSubviews() {
         let width = resolvedWidth
-        if width > 1 {
+        if width > 1, abs(width - lastLaidOutWidth) > 0.5 {
+            lastLaidOutWidth = width
             IOSBodyText.updateContainerWidth(self, width: width)
         }
         super.layoutSubviews()
-        invalidateIntrinsicContentSize()
     }
 }

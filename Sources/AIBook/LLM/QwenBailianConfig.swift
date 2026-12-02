@@ -111,7 +111,11 @@ enum QwenBailianConfig {
     /// 候选路径含 cursor.local.env，方便和 Cursor Key 放同一文件。
     static func localEnvCandidates() -> [URL] {
         var candidates: [URL] = []
+        #if os(iOS)
+        let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        #else
         let home = FileManager.default.homeDirectoryForCurrentUser
+        #endif
         candidates.append(home.appendingPathComponent(".aibook/dashscope.env"))
 
         for root in ProjectRoots.candidates() {

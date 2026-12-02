@@ -16,6 +16,7 @@ let package = Package(
             path: "Sources/AIBook",
             resources: [
                 .process("Resources"),
+                .copy("SeedBooks"),
             ]
         ),
         .testTarget(

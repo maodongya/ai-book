@@ -215,6 +215,7 @@ enum LLMProvider: String, CaseIterable, Identifiable, Codable {
     }
 }
 
+#if os(macOS)
 /// 发送前那一句：读书走当前提供商，进化走 Cursor。
 @MainActor
 enum OutboundNotice {
@@ -230,3 +231,4 @@ enum OutboundNotice {
         return BookL10n.format("privacy.outbound", who)
     }
 }
+#endif

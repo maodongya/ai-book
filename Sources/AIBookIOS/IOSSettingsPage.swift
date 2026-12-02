@@ -60,18 +60,13 @@ struct IOSSettingsPage: View {
         }
     }
 
-    /// 讲解与翻译模型，与 Mac ai 栏一致。
+    /// 讲解与翻译模型，与 Mac ai 栏一致（多提供商档案）。
+    @ViewBuilder
     private var aiSection: some View {
+        Section(BookL10n.string("settings.llmProviders")) {
+            IOSLLMProfilesSettingsView(settings: settings, localization: localization)
+        }
         Section(BookL10n.string("settings.tab.ai")) {
-            Button("DeepSeek") {
-                settings.useDeepSeek() // 填上 DeepSeek 的地址和模型
-            }
-            Text(BookL10n.string("llm.hint.deepseek"))
-                .font(.footnote)
-                .foregroundStyle(IOSPaper.inkMuted)
-            TextField(BookL10n.string("label.provider"), text: $settings.baseURL)
-            TextField(BookL10n.string("label.model"), text: $settings.model)
-            SecureField(BookL10n.string("llm.optionalAPIKey"), text: $settings.apiKey)
             IOSBookLanguageSettings(localization: localization, settings: settings)
             Toggle(isOn: $streamResponses) {
                 Text(BookL10n.string("ios.settings.streamResponses"))

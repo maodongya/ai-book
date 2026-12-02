@@ -22,8 +22,8 @@ struct IOSBookLanguageSettings: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(BookL10n.string("context.label.excerpt"))
                     .font(.subheadline.weight(.semibold))
-                Slider(value: $settings.bookContextPercent, in: 0.2...1.0, step: 0.05)
-                Text("\(Int(settings.bookContextPercent * 100))%")
+                Slider(value: $settings.bookContextPercent, in: 10 ... 100, step: 5)
+                Text("\(Int(settings.bookContextPercent))%")
                     .font(.caption)
                     .foregroundStyle(IOSPaper.inkMuted)
             }

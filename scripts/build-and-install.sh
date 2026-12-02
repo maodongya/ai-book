@@ -7,6 +7,9 @@ INSTALL_DIR="${INSTALL_DIR:-/Applications}"
 APP_PATH="$INSTALL_DIR/$APP_NAME.app"
 STAGING="$ROOT/.build/$APP_NAME.app"
 
+echo "==> Syncing seed books from book/..."
+bash "$ROOT/scripts/sync-seed-books.sh"
+
 echo "==> Building $APP_NAME (release)..."
 cd "$ROOT"
 swift build -c release
@@ -53,6 +56,9 @@ fi
 
 if [[ -d "$ROOT/Sources/AIBook/Resources" ]]; then
   cp -R "$ROOT/Sources/AIBook/Resources/." "$STAGING/Contents/Resources/"
+fi
+if [[ -d "$ROOT/Sources/AIBook/SeedBooks" ]]; then
+  cp -R "$ROOT/Sources/AIBook/SeedBooks" "$STAGING/Contents/Resources/SeedBooks"
 fi
 
 if [[ -d "$ROOT/cursor-bridge" ]]; then
