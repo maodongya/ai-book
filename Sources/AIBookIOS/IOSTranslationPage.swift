@@ -24,39 +24,26 @@ struct IOSTranslationPage: View {
         let _ = styleManager.revision
         let typography = styleManager.tokens.typography
         VStack(spacing: 0) {
-            IOSPageHeading(
-                titleKey: "target.translation",
-                shell: inSplitColumn ? shell : nil,
-                splitFocusSide: inSplitColumn ? .trailing : nil
-            )
+            if !inSplitColumn {
+                IOSPageHeading(
+                    titleKey: "target.translation",
+                    shell: shell.learningPaneFocus == .trailing ? shell : nil,
+                    splitFocusSide: shell.learningPaneFocus == .trailing ? .trailing : nil
+                )
+            }
             if document.translation.isEmpty {
                 empty // 还没有译文，不显示语言分段
             } else {
-                if document.translationLanguageIDs.count > 1 {
-                    Picker("", selection: Binding(
+                IOSAssistantContentToolbar(
+                    inSplitColumn: inSplitColumn,
+                    languageIDs: document.translationLanguageIDs,
+                    activeLanguageID: Binding(
                         get: { document.activeLanguageID },
                         set: { document.selectLanguage($0) }
-                    )) {
-                        ForEach(document.translationLanguageIDs, id: \.self) { id in
-                            Text(IOSLanguageLabels.displayName(for: id)).tag(id)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .iosSegmentedControlTint()
-                    .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
-                    .padding(.top, IOSLayout.statusBannerTopPadding)
-                }
-                Button {
-                    comparing.toggle() // 对照留在页顶
-                } label: {
-                    Label(BookL10n.string("translation.tableCompare"), systemImage: comparing ? "rectangle.split.2x1.fill" : "rectangle.split.2x1")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(IOSPaper.buttonBorderedLabel)
-                }
-                .iosInkBorderedButtonStyle()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
-                .padding(.top, IOSLayout.statusBannerTopPadding)
+                    ),
+                    comparing: $comparing,
+                    compareTitleKey: "translation.tableCompare"
+                )
                 if comparing, document.translationAlignment?.isStale == true {
                     Text(BookL10n.string("vm.align.stale"))
                         .font(.footnote)
@@ -115,35 +102,35 @@ struct IOSTranslationPage: View {
 
     /// 源文本优先选区，没有选区就用全文。模型没配好则去设置。
     private var empty: some View {
-        VStack(spacing: 16) {
-            Spacer()
-            IOSQuickActionButton.emptyState(
-                titleKey: "action.wordTranslation",
-                disabled: settings.isReady && !document.hasSource
-            ) {
-                begin(paragraph: false) // 逐字
-            }
-            IOSQuickActionButton.emptyState(
-                titleKey: "action.paragraphTranslation",
-                disabled: settings.isReady && !document.hasSource
-            ) {
-                begin(paragraph: true) // 整段
-            }
-            if service.running {
-                IOSQuickActionButton.emptyState(titleKey: "action.stop") {
-                    service.cancel()
+        VStack(spacing: 0) {
+            IOSAssistantEmptyActions(inSplitColumn: inSplitColumn) {
+                IOSAssistantEmptyActionButton(
+                    titleKey: "action.wordTranslation",
+                    disabled: settings.isReady && !document.hasSource
+                ) {
+                    begin(paragraph: false)
+                }
+                IOSAssistantEmptyActionButton(
+                    titleKey: "action.paragraphTranslation",
+                    disabled: settings.isReady && !document.hasSource
+                ) {
+                    begin(paragraph: true)
+                }
+                if service.running {
+                    IOSAssistantEmptyActionButton(titleKey: "action.stop") {
+                        service.cancel()
+                    }
                 }
             }
             if !service.status.isEmpty {
-                Text(service.status) // 正在翻译或失败原因
+                Text(service.status)
                     .font(.footnote)
                     .foregroundStyle(IOSPaper.inkMuted)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
+                    .padding(.bottom, 20)
             }
-            Spacer()
         }
-        .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
     }
 
     /// 没配模型就离开本页去设置，配好了就按选区或全文翻译。

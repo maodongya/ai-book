@@ -25,11 +25,13 @@ struct IOSExplanationPage: View {
         let _ = styleManager.revision
         let typography = styleManager.tokens.typography
         VStack(spacing: 0) {
-            IOSPageHeading(
-                titleKey: "target.explanation",
-                shell: inSplitColumn ? shell : nil,
-                splitFocusSide: inSplitColumn ? .trailing : nil
-            )
+            if !inSplitColumn {
+                IOSPageHeading(
+                    titleKey: "target.explanation",
+                    shell: shell.learningPaneFocus == .trailing ? shell : nil,
+                    splitFocusSide: shell.learningPaneFocus == .trailing ? .trailing : nil
+                )
+            }
             if !service.status.isEmpty {
                 Text(service.status) // 正在讲解或失败原因
                     .font(.footnote)
@@ -41,8 +43,16 @@ struct IOSExplanationPage: View {
             if document.explanation.isEmpty {
                 empty // 还没生成，不显示语言分段
             } else {
-                languageBar(document.explanationLanguageIDs)
-                compareButton("explanation.tableCompare") // 对照留在页顶，不占页底
+                IOSAssistantContentToolbar(
+                    inSplitColumn: inSplitColumn,
+                    languageIDs: document.explanationLanguageIDs,
+                    activeLanguageID: Binding(
+                        get: { document.activeLanguageID },
+                        set: { document.selectLanguage($0) }
+                    ),
+                    comparing: $comparing,
+                    compareTitleKey: "explanation.tableCompare"
+                )
                 if comparing, document.explanationAlignment?.isStale == true {
                     Text(BookL10n.string("vm.align.stale"))
                         .font(.footnote)
@@ -99,93 +109,58 @@ struct IOSExplanationPage: View {
         }
     }
 
-    /// 已生成的语言。只有一种时不占地方。
-    private func languageBar(_ ids: [String]) -> some View {
-        Group {
-            if ids.count > 1 {
-                Picker("", selection: Binding(
-                    get: { document.activeLanguageID },
-                    set: { document.selectLanguage($0) } // 切换只改显示
-                )) {
-                    ForEach(ids, id: \.self) { id in
-                        Text(IOSLanguageLabels.displayName(for: id)).tag(id)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .iosSegmentedControlTint()
-                .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
-                .padding(.top, IOSLayout.statusBannerTopPadding)
-            }
-        }
-    }
-
-    /// 对照开关。放在正文上方，页底只留追问输入。
-    private func compareButton(_ key: String) -> some View {
-        Button {
-            comparing.toggle() // 上下叠放，不左右分栏
-        } label: {
-            Label(BookL10n.string(key), systemImage: comparing ? "rectangle.split.2x1.fill" : "rectangle.split.2x1")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(IOSPaper.buttonBorderedLabel)
-        }
-        .iosInkBorderedButtonStyle()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
-        .padding(.top, IOSLayout.statusBannerTopPadding)
-    }
-
     /// 空状态。模型没配好时按钮改去设置，不先发一次失败请求。
     private var empty: some View {
-        VStack(spacing: 16) {
-            Spacer()
-            IOSQuickActionButton.emptyState(
-                titleKey: "action.explainSelection",
-                disabled: settings.isReady && document.selection.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ) {
-                openOrExplain(selectionOnly: true) // 没有选区时按钮不可用
-            }
-            IOSQuickActionButton.emptyState(
-                titleKey: "action.explainFull",
-                disabled: settings.isReady && !document.hasSource
-            ) {
-                openOrExplain(selectionOnly: false)
-            }
-            if service.running {
-                IOSQuickActionButton.emptyState(titleKey: "action.stop") {
-                    service.cancel() // 这一轮不再写回
+        VStack(spacing: 12) {
+            IOSAssistantEmptyActions(inSplitColumn: inSplitColumn) {
+                IOSAssistantEmptyActionButton(
+                    titleKey: "action.explainSelection",
+                    disabled: settings.isReady && document.selection.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ) {
+                    openOrExplain(selectionOnly: true)
+                }
+                IOSAssistantEmptyActionButton(
+                    titleKey: "action.explainFull",
+                    disabled: settings.isReady && !document.hasSource
+                ) {
+                    openOrExplain(selectionOnly: false)
+                }
+                if service.running {
+                    IOSAssistantEmptyActionButton(titleKey: "action.stop") {
+                        service.cancel()
+                    }
                 }
             }
             if !settings.isReady {
-                Text(BookL10n.string("help.configureBookLLM")) // 先去设置，不发请求
+                Text(BookL10n.string("help.configureBookLLM"))
                     .font(.footnote)
                     .foregroundStyle(IOSPaper.inkMuted)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
             } else if document.selection.isEmpty {
-                Text(BookL10n.string("welcome.hint2")) // 先回原文选中
+                Text(BookL10n.string("welcome.hint2"))
                     .font(.footnote)
                     .foregroundStyle(IOSPaper.inkMuted)
+                    .multilineTextAlignment(.center)
                     .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
             }
-            Spacer()
         }
-        .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
     }
 
     /// 追问输入。这一版只留下输入条，发送仍等模型接到 iOS。
     private var followUpBar: some View {
-        HStack {
+        HStack(spacing: 10) {
             TextField(BookL10n.string("placeholder.translation"), text: $followUp)
                 .textFieldStyle(.roundedBorder)
             Button(BookL10n.string("action.send")) {
                 service.explain(document: document, settings: settings, selectionOnly: false, followUp: followUp)
-                followUp = "" // 发出去就清掉输入
+                followUp = ""
             }
-            .foregroundStyle(IOSPaper.buttonBorderedLabel)
-            .iosInkBorderedButtonStyle()
+            .iosProminentButtonStyle()
             .disabled(followUp.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !settings.isReady || service.running)
         }
-        .padding(IOSLayout.chromeVerticalPadding)
+        .padding(.horizontal, IOSLayout.chromeHorizontalPadding)
+        .padding(.vertical, IOSLayout.chromeVerticalPadding)
     }
 
     /// 模型未就绪就去设置；就绪时按选区或全文请求讲解。

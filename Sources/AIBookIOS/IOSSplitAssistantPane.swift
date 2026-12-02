@@ -12,7 +12,22 @@ struct IOSSplitAssistantPane<Translation: View, Explanation: View>: View {
         VStack(spacing: 0) {
             if showsFocusChrome {
                 assistantFocusChrome
+            } else {
+                splitPaneHeader
             }
+            Group {
+                if shell.page == .translation {
+                    translation()
+                } else {
+                    explanation()
+                }
+            }
+        }
+    }
+
+    /// 并排顶行：讲解/翻译分段 + 右全屏，避免子页再叠一层大标题。
+    private var splitPaneHeader: some View {
+        HStack(alignment: .center, spacing: 12) {
             Picker("", selection: Binding(
                 get: { shell.page == .translation ? IOSPage.translation : IOSPage.explanation },
                 set: { shell.select($0) }
@@ -22,15 +37,16 @@ struct IOSSplitAssistantPane<Translation: View, Explanation: View>: View {
             }
             .pickerStyle(.segmented)
             .iosSegmentedControlTint()
-            .padding(.horizontal, IOSLayout.chromeHorizontalPadding)
-            .padding(.vertical, IOSLayout.statusBannerTopPadding)
-            Group {
-                if shell.page == .translation {
-                    translation()
-                } else {
-                    explanation()
-                }
-            }
+            IOSLearningPaneFocusButton(shell: shell, side: .trailing)
+        }
+        .padding(.horizontal, IOSLayout.chromeHorizontalPadding)
+        .padding(.top, IOSLayout.pageTitleTopPadding)
+        .padding(.bottom, IOSLayout.statusBannerTopPadding)
+        .background(IOSPaper.panel.opacity(0.35))
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(IOSPaper.panelBorder.opacity(0.65))
+                .frame(height: 1)
         }
     }
 

@@ -59,6 +59,9 @@ enum IOSLayout {
     /// 状态行、分段控件与标题区的间距。
     static let statusBannerTopPadding: CGFloat = 8
 
+    /// 讲解/翻译工具条竖向内边距（语言 + 对照一行）。
+    static var assistantToolbarVerticalPadding: CGFloat { isPad ? 10 : 8 }
+
     /// 对照表单元竖向内边距。
     static var compareCellVerticalPadding: CGFloat {
         isPad ? 14 : 12
