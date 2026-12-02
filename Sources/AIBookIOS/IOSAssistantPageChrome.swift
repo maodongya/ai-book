@@ -10,19 +10,14 @@ struct IOSAssistantContentToolbar: View {
 
     var body: some View {
         let pad = IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn)
-        HStack(alignment: .center, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
             if languageIDs.count > 1 {
-                Picker("", selection: $activeLanguageID) {
-                    ForEach(languageIDs, id: \.self) { id in
-                        Text(IOSLanguageLabels.displayName(for: id)).tag(id)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .iosSegmentedControlTint()
-                .frame(maxWidth: inSplitColumn ? 220 : 280)
+                IOSAssistantLanguagePicker(languageIDs: languageIDs, activeLanguageID: $activeLanguageID)
             }
-            Spacer(minLength: 8)
-            IOSAssistantCompareToggle(isOn: $comparing, titleKey: compareTitleKey)
+            HStack {
+                Spacer(minLength: 0)
+                IOSAssistantCompareToggle(isOn: $comparing, titleKey: compareTitleKey)
+            }
         }
         .padding(.horizontal, pad)
         .padding(.vertical, IOSLayout.assistantToolbarVerticalPadding)
@@ -31,6 +26,41 @@ struct IOSAssistantContentToolbar: View {
             Rectangle()
                 .fill(IOSPaper.panelBorder.opacity(0.65))
                 .frame(height: 1)
+        }
+    }
+}
+
+/// 多语言时不用分段控件（会压字），横滑芯片显示完整名称。
+private struct IOSAssistantLanguagePicker: View {
+    let languageIDs: [String]
+    @Binding var activeLanguageID: String
+
+    var body: some View {
+        if languageIDs.count <= 3 {
+            Picker("", selection: $activeLanguageID) {
+                ForEach(languageIDs, id: \.self) { id in
+                    Text(IOSLanguageLabels.displayName(for: id)).tag(id)
+                }
+            }
+            .pickerStyle(.segmented)
+            .iosSegmentedControlTint()
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(languageIDs, id: \.self) { id in
+                        Button {
+                            activeLanguageID = id
+                        } label: {
+                            Text(IOSLanguageLabels.displayName(for: id))
+                                .font(.subheadline)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
+                        .modifier(IOSLanguageChipButtonStyle(selected: activeLanguageID == id))
+                    }
+                }
+                .padding(.vertical, 2)
+            }
         }
     }
 }

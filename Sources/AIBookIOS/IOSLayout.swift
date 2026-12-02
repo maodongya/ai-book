@@ -62,6 +62,7 @@ enum IOSLayout {
     /// 讲解/翻译工具条竖向内边距（语言 + 对照一行）。
     static var assistantToolbarVerticalPadding: CGFloat { isPad ? 10 : 8 }
 
+
     /// 对照表单元竖向内边距。
     static var compareCellVerticalPadding: CGFloat {
         isPad ? 14 : 12
