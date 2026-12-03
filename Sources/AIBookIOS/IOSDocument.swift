@@ -40,6 +40,10 @@ final class IOSDocument: ObservableObject {
     @Published var openedBookPath: String?
     /// 模型地址和密钥都写了，才允许讲解和翻译按钮发请求。
     @Published var modelReady = false
+    /// 讲解对照表。由右上角菜单开关，不占页顶工具条。
+    @Published var explanationComparing = false
+    /// 翻译对照表。
+    @Published var translationComparing = false
 
     /// 没有打开文件时，原文页中只放两枚主按钮。
     var hasSource: Bool {
@@ -72,6 +76,8 @@ final class IOSDocument: ObservableObject {
         readingCharacterAnchor = 0
         openedBookPath = nil
         dirty = false
+        explanationComparing = false
+        translationComparing = false
     }
 
     /// 只清当前语言的讲解。原文留着。

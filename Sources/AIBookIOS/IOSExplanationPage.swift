@@ -5,14 +5,12 @@ struct IOSExplanationPage: View {
     @ObservedObject var document: IOSDocument
     @ObservedObject var shell: IOSShellModel
     @ObservedObject var settings: IOSModelSettings
-    @ObservedObject var localization: IOSLocalizationSettings
     @ObservedObject var service: IOSReadingService
     @ObservedObject var speaker: IOSSpeaker
     @ObservedObject private var styleManager = BookStyleManager.shared
     var showsPageMenu = false
     var inSplitColumn = false
     @State private var followUp = ""
-    @State private var comparing = false
 
     private var compareData: (pairs: [(source: String, other: String)], usesAlignment: Bool) {
         IOSParagraphPairs.pairs(
@@ -26,9 +24,6 @@ struct IOSExplanationPage: View {
         let _ = styleManager.revision
         let typography = styleManager.tokens.typography
         VStack(spacing: 0) {
-            if !inSplitColumn {
-                IOSPageHeading(titleKey: "target.explanation")
-            }
             if !service.status.isEmpty {
                 Text(service.status) // 正在讲解或失败原因
                     .font(.footnote)
@@ -40,27 +35,14 @@ struct IOSExplanationPage: View {
             if document.explanation.isEmpty {
                 empty // 还没生成，不显示语言分段
             } else {
-                explanationTargetRow
-                    .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
-                    .padding(.top, IOSLayout.bodyTextTopPadding)
-                IOSAssistantContentToolbar(
-                    inSplitColumn: inSplitColumn,
-                    languageIDs: document.explanationLanguageIDs,
-                    activeLanguageID: Binding(
-                        get: { document.activeLanguageID },
-                        set: { document.selectLanguage($0) }
-                    ),
-                    comparing: $comparing,
-                    compareTitleKey: "explanation.tableCompare"
-                )
-                if comparing, document.explanationAlignment?.isStale == true {
+                if document.explanationComparing, document.explanationAlignment?.isStale == true {
                     Text(BookL10n.string("vm.align.stale"))
                         .font(.footnote)
                         .foregroundStyle(IOSPaper.inkMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
                 }
-                if comparing {
+                if document.explanationComparing {
                     IOSCompareList(
                         pairs: compareData.pairs,
                         highlightedPairIndex: IOSParagraphPairs.highlightedPairIndex(
@@ -109,51 +91,44 @@ struct IOSExplanationPage: View {
         }
     }
 
-    private var explanationTargetRow: some View {
-        IOSBookLanguageTargetSummaryRow(
-            kind: .explanation,
-            settings: settings,
-            localization: localization
-        )
-    }
-
-    /// 空状态。模型没配好时按钮改去设置，不先发一次失败请求。
+    /// 空状态：并排栏保留快捷条；整屏用手机顶栏 ⋯ 菜单，省垂直空间。
     private var empty: some View {
-        VStack(spacing: 12) {
-            explanationTargetRow
-                .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
-                .padding(.bottom, 4)
-            IOSAssistantEmptyActions(inSplitColumn: inSplitColumn) {
-                IOSAssistantEmptyActionButton(
-                    titleKey: "action.explainSelection",
-                    disabled: settings.isReady && document.selection.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ) {
-                    openOrExplain(selectionOnly: true)
-                }
-                IOSAssistantEmptyActionButton(
-                    titleKey: "action.explainFull",
-                    disabled: settings.isReady && !document.hasSource
-                ) {
-                    openOrExplain(selectionOnly: false)
-                }
-                if service.running {
-                    IOSAssistantEmptyActionButton(titleKey: "action.stop") {
-                        service.cancel()
+        Group {
+            if inSplitColumn {
+                VStack(spacing: 12) {
+                    IOSAssistantEmptyActions(inSplitColumn: inSplitColumn) {
+                        IOSAssistantEmptyActionButton(
+                            titleKey: "action.explainSelection",
+                            disabled: settings.isReady && document.selection.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        ) {
+                            openOrExplain(selectionOnly: true)
+                        }
+                        IOSAssistantEmptyActionButton(
+                            titleKey: "action.explainFull",
+                            disabled: settings.isReady && !document.hasSource
+                        ) {
+                            openOrExplain(selectionOnly: false)
+                        }
+                        if service.running {
+                            IOSAssistantEmptyActionButton(titleKey: "action.stop") {
+                                service.cancel()
+                            }
+                        }
+                    }
+                    if !settings.isReady {
+                        Text(BookL10n.string("help.configureBookLLM"))
+                            .font(.footnote)
+                            .foregroundStyle(IOSPaper.inkMuted)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
                     }
                 }
-            }
-            if !settings.isReady {
-                Text(BookL10n.string("help.configureBookLLM"))
-                    .font(.footnote)
-                    .foregroundStyle(IOSPaper.inkMuted)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
-            } else if document.selection.isEmpty {
-                Text(BookL10n.string("welcome.hint2"))
-                    .font(.footnote)
-                    .foregroundStyle(IOSPaper.inkMuted)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
+            } else {
+                IOSAssistantOverflowEmptyHint(
+                    settingsReady: settings.isReady,
+                    serviceStatus: service.status,
+                    selectionHint: document.selection.isEmpty ? BookL10n.string("welcome.hint2") : nil
+                )
             }
         }
     }

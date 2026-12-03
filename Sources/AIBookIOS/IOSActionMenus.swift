@@ -122,6 +122,17 @@ struct IOSExplanationMenuItems: View {
                 settings: settings,
                 localization: localization
             )
+            Button {
+                document.explanationComparing.toggle()
+            } label: {
+                if document.explanationComparing {
+                    Label(BookL10n.string("explanation.tableCompare"), systemImage: "checkmark")
+                } else {
+                    Text(BookL10n.string("explanation.tableCompare"))
+                }
+            }
+            .disabled(document.explanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            Divider()
             Button(BookL10n.string("action.explainSelection")) {
                 beginExplain(selectionOnly: true)
             }
@@ -203,6 +214,17 @@ struct IOSTranslationMenuItems: View {
                 settings: settings,
                 localization: localization
             )
+            Button {
+                document.translationComparing.toggle()
+            } label: {
+                if document.translationComparing {
+                    Label(BookL10n.string("translation.tableCompare"), systemImage: "checkmark")
+                } else {
+                    Text(BookL10n.string("translation.tableCompare"))
+                }
+            }
+            .disabled(document.translation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            Divider()
             Button(BookL10n.string("action.wordTranslation")) {
                 begin(paragraph: false)
             }

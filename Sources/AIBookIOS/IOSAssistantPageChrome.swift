@@ -104,6 +104,50 @@ private struct IOSAssistantCompareToggleStyle: ViewModifier {
     }
 }
 
+/// 整屏讲解/翻译空状态：引导使用右上角 ⋯，不占大块按钮区。
+struct IOSAssistantOverflowEmptyHint: View {
+    var settingsReady: Bool
+    var serviceStatus: String
+    var selectionHint: String?
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Spacer(minLength: 32)
+            Image(systemName: "ellipsis.circle")
+                .font(.system(size: 36))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(IOSPaper.inkMuted)
+            Text(BookL10n.string("help.panelOverflow"))
+                .font(.subheadline)
+                .foregroundStyle(IOSPaper.inkMuted)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
+            if !settingsReady {
+                Text(BookL10n.string("help.configureBookLLM"))
+                    .font(.footnote)
+                    .foregroundStyle(IOSPaper.inkMuted)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
+            } else if let selectionHint {
+                Text(selectionHint)
+                    .font(.footnote)
+                    .foregroundStyle(IOSPaper.inkMuted)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
+            }
+            if !serviceStatus.isEmpty {
+                Text(serviceStatus)
+                    .font(.footnote)
+                    .foregroundStyle(IOSPaper.inkMuted)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
+            }
+            Spacer(minLength: 32)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
 /// 空状态主操作：iPad 并排时横排快捷条，全屏时竖排大按钮。
 struct IOSAssistantEmptyActions<Content: View>: View {
     let inSplitColumn: Bool
