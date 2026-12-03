@@ -120,7 +120,7 @@ struct IOSExplanationMenuItems: View {
             IOSBookLanguageMenuItems.explanationDisplayLanguages(document: document)
             IOSBookLanguageMenuItems.explanationTargetLanguages(
                 settings: settings,
-                appLanguage: localization.appLanguage
+                localization: localization
             )
             Button(BookL10n.string("action.explainSelection")) {
                 beginExplain(selectionOnly: true)
@@ -201,7 +201,7 @@ struct IOSTranslationMenuItems: View {
             IOSBookLanguageMenuItems.translationDisplayLanguages(document: document)
             IOSBookLanguageMenuItems.translationTargetLanguages(
                 settings: settings,
-                appLanguage: localization.appLanguage
+                localization: localization
             )
             Button(BookL10n.string("action.wordTranslation")) {
                 begin(paragraph: false)

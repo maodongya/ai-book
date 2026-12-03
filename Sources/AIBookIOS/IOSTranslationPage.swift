@@ -5,6 +5,7 @@ struct IOSTranslationPage: View {
     @ObservedObject var document: IOSDocument
     @ObservedObject var shell: IOSShellModel
     @ObservedObject var settings: IOSModelSettings
+    @ObservedObject var localization: IOSLocalizationSettings
     @ObservedObject var service: IOSReadingService
     @ObservedObject var speaker: IOSSpeaker
     @ObservedObject private var styleManager = BookStyleManager.shared
@@ -31,6 +32,9 @@ struct IOSTranslationPage: View {
             if document.translation.isEmpty {
                 empty // 还没有译文，不显示语言分段
             } else {
+                translationTargetRow
+                    .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
+                    .padding(.top, IOSLayout.bodyTextTopPadding)
                 IOSAssistantContentToolbar(
                     inSplitColumn: inSplitColumn,
                     languageIDs: document.translationLanguageIDs,
@@ -97,9 +101,20 @@ struct IOSTranslationPage: View {
         #endif
     }
 
+    private var translationTargetRow: some View {
+        IOSBookLanguageTargetSummaryRow(
+            kind: .translation,
+            settings: settings,
+            localization: localization
+        )
+    }
+
     /// 源文本优先选区，没有选区就用全文。模型没配好则去设置。
     private var empty: some View {
         VStack(spacing: 0) {
+            translationTargetRow
+                .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
+                .padding(.bottom, 12)
             IOSAssistantEmptyActions(inSplitColumn: inSplitColumn) {
                 IOSAssistantEmptyActionButton(
                     titleKey: "action.wordTranslation",

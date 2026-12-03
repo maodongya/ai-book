@@ -46,48 +46,24 @@ enum IOSBookLanguageMenuItems {
     @ViewBuilder
     static func explanationTargetLanguages(
         settings: IOSModelSettings,
-        appLanguage: BookAppLanguage
+        localization: IOSLocalizationSettings
     ) -> some View {
-        let _ = settings.bookLanguageRevision
-        let selected = settings.explanationTargetLanguages(appLanguage: appLanguage)
-        Menu(BookL10n.string("explanation.target.title")) {
-            ForEach(TranslationTargetLanguage.selectableTargets) { language in
-                let isOn = selected.contains(language)
-                Button {
-                    settings.toggleExplanationTargetLanguage(language, appLanguage: appLanguage)
-                } label: {
-                    if isOn {
-                        Label(language.localizedName, systemImage: "checkmark")
-                    } else {
-                        Text(language.localizedName)
-                    }
-                }
-                .disabled(isOn && selected.count == 1)
-            }
-        }
+        IOSBookLanguageTargetSheetMenuButton(
+            kind: .explanation,
+            settings: settings,
+            localization: localization
+        )
     }
 
     @ViewBuilder
     static func translationTargetLanguages(
         settings: IOSModelSettings,
-        appLanguage: BookAppLanguage
+        localization: IOSLocalizationSettings
     ) -> some View {
-        let _ = settings.bookLanguageRevision
-        let selected = settings.translationTargetLanguages(appLanguage: appLanguage)
-        Menu(BookL10n.string("translation.target.title")) {
-            ForEach(TranslationTargetLanguage.selectableTargets) { language in
-                let isOn = selected.contains(language)
-                Button {
-                    settings.toggleTranslationTargetLanguage(language, appLanguage: appLanguage)
-                } label: {
-                    if isOn {
-                        Label(language.localizedName, systemImage: "checkmark")
-                    } else {
-                        Text(language.localizedName)
-                    }
-                }
-                .disabled(isOn && selected.count == 1)
-            }
-        }
+        IOSBookLanguageTargetSheetMenuButton(
+            kind: .translation,
+            settings: settings,
+            localization: localization
+        )
     }
 }

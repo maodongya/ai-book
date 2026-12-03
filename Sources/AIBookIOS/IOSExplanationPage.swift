@@ -5,6 +5,7 @@ struct IOSExplanationPage: View {
     @ObservedObject var document: IOSDocument
     @ObservedObject var shell: IOSShellModel
     @ObservedObject var settings: IOSModelSettings
+    @ObservedObject var localization: IOSLocalizationSettings
     @ObservedObject var service: IOSReadingService
     @ObservedObject var speaker: IOSSpeaker
     @ObservedObject private var styleManager = BookStyleManager.shared
@@ -39,6 +40,9 @@ struct IOSExplanationPage: View {
             if document.explanation.isEmpty {
                 empty // 还没生成，不显示语言分段
             } else {
+                explanationTargetRow
+                    .padding(.horizontal, IOSLayout.bodyHorizontalPadding(isSplitColumn: inSplitColumn))
+                    .padding(.top, IOSLayout.bodyTextTopPadding)
                 IOSAssistantContentToolbar(
                     inSplitColumn: inSplitColumn,
                     languageIDs: document.explanationLanguageIDs,
@@ -105,9 +109,20 @@ struct IOSExplanationPage: View {
         }
     }
 
+    private var explanationTargetRow: some View {
+        IOSBookLanguageTargetSummaryRow(
+            kind: .explanation,
+            settings: settings,
+            localization: localization
+        )
+    }
+
     /// 空状态。模型没配好时按钮改去设置，不先发一次失败请求。
     private var empty: some View {
         VStack(spacing: 12) {
+            explanationTargetRow
+                .padding(.horizontal, IOSLayout.emptyStateHorizontalPadding)
+                .padding(.bottom, 4)
             IOSAssistantEmptyActions(inSplitColumn: inSplitColumn) {
                 IOSAssistantEmptyActionButton(
                     titleKey: "action.explainSelection",
