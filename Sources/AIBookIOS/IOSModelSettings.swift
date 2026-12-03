@@ -52,11 +52,19 @@ final class IOSModelSettings: ObservableObject {
         didSet { defaults.set(bookContextPercent, forKey: Key.contextPercent) }
     }
 
+    /// 讲解/翻译目标语言变更时递增，驱动设置页与菜单刷新。
+    @Published private(set) var bookLanguageRevision = 0
+
     private let defaults: UserDefaults
     private var suppressBookProfilePersistence = false
 
     var isReady: Bool {
         LLMProfileStore.isConfigured(for: bookProvider, scope: .book)
+    }
+
+    /// 与设置页「测联」相同：按当前提供商从分档档案解析网关、模型与 Key。
+    var resolvedBookConfiguration: LLMConfiguration {
+        LLMProfileStore.resolvedConfiguration(for: bookProvider, scope: .book)
     }
 
     var configuredBookProviders: [LLMProvider] {
@@ -79,11 +87,11 @@ final class IOSModelSettings: ObservableObject {
         let bookWasLocal = storedBookProvider == LLMProvider.retiredLocalRawValue
         var resolvedBookProvider = LLMProvider.resolved(stored: storedBookProvider, fallback: .openAI)
         let bookProfile = LLMProfileStore.profile(for: resolvedBookProvider, scope: .book)
-        var resolvedBookURL = defaults.string(forKey: Key.baseURL)
+        var resolvedBookURL = Self.storedNonEmpty(defaults: defaults, key: Key.baseURL)
             ?? (bookProfile.baseURL.isEmpty ? resolvedBookProvider.defaultBaseURL : bookProfile.baseURL)
-        var resolvedBookModel = defaults.string(forKey: Key.model)
+        var resolvedBookModel = Self.storedNonEmpty(defaults: defaults, key: Key.model)
             ?? (bookProfile.model.isEmpty ? resolvedBookProvider.defaultModel : bookProfile.model)
-        var resolvedBookKey = defaults.string(forKey: Key.apiKey) ?? bookProfile.apiKey
+        var resolvedBookKey = Self.storedNonEmpty(defaults: defaults, key: Key.apiKey) ?? bookProfile.apiKey
         let bookStillLocal = bookWasLocal
             || (storedBookProvider == nil && LLMProvider.looksLikeRetiredLocal(baseURL: resolvedBookURL, model: resolvedBookModel))
         if bookStillLocal {
@@ -115,10 +123,10 @@ final class IOSModelSettings: ObservableObject {
         suppressBookProfilePersistence = true
         defer { suppressBookProfilePersistence = false }
 
-        let profile = LLMProfileStore.profile(for: provider, scope: .book)
-        baseURL = profile.baseURL.isEmpty ? provider.defaultBaseURL : profile.baseURL
-        model = profile.model.isEmpty ? provider.defaultModel : profile.model
-        apiKey = profile.apiKey
+        let resolved = LLMProfileStore.resolvedConfiguration(for: provider, scope: .book)
+        baseURL = resolved.baseURL
+        model = resolved.model
+        apiKey = resolved.apiKey
     }
 
     func applyBookProviderDefaults() {
@@ -142,6 +150,53 @@ final class IOSModelSettings: ObservableObject {
             for: provider,
             scope: .book
         )
+    }
+
+    func translationTargetLanguages(appLanguage: BookAppLanguage) -> [TranslationTargetLanguage] {
+        TranslationTargetLanguageStore.loadSelection(appLanguage: appLanguage)
+    }
+
+    func explanationTargetLanguages(appLanguage: BookAppLanguage) -> [TranslationTargetLanguage] {
+        ExplanationTargetLanguageStore.loadSelection(appLanguage: appLanguage)
+    }
+
+    /// 与 Mac `AppSettings.toggleTranslationTargetLanguage` 一致。
+    func toggleTranslationTargetLanguage(_ language: TranslationTargetLanguage, appLanguage: BookAppLanguage) {
+        guard TranslationTargetLanguage.selectableTargets.contains(language) else { return }
+        var next = translationTargetLanguages(appLanguage: appLanguage)
+        if let index = next.firstIndex(of: language) {
+            guard next.count > 1 else { return }
+            next.remove(at: index)
+        } else {
+            next.append(language)
+        }
+        TranslationTargetLanguageStore.saveSelection(TranslationTargetLanguage.orderedSelection(next))
+        bookLanguageRevision += 1
+    }
+
+    func bumpBookLanguageRevision() {
+        bookLanguageRevision += 1
+    }
+
+    /// 与 Mac `AppSettings.toggleExplanationTargetLanguage` 一致。
+    func toggleExplanationTargetLanguage(_ language: TranslationTargetLanguage, appLanguage: BookAppLanguage) {
+        guard TranslationTargetLanguage.selectableTargets.contains(language) else { return }
+        var next = explanationTargetLanguages(appLanguage: appLanguage)
+        if let index = next.firstIndex(of: language) {
+            guard next.count > 1 else { return }
+            next.remove(at: index)
+        } else {
+            next.append(language)
+        }
+        ExplanationTargetLanguageStore.saveSelection(TranslationTargetLanguage.orderedSelection(next))
+        bookLanguageRevision += 1
+    }
+
+    /// UserDefaults 里存了空字符串时仍回落到分档档案（真机常见：扁平 Key 空、DeepSeek 档案已有 Key）。
+    private static func storedNonEmpty(defaults: UserDefaults, key: String) -> String? {
+        guard let stored = defaults.string(forKey: key) else { return nil }
+        let trimmed = stored.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     private static func migrateLegacyIOSKeysIfNeeded(defaults: UserDefaults) {

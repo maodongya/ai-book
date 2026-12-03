@@ -111,11 +111,17 @@ struct IOSExplanationMenuItems: View {
     @ObservedObject var document: IOSDocument
     @ObservedObject var shell: IOSShellModel
     @ObservedObject var settings: IOSModelSettings
+    @ObservedObject var localization: IOSLocalizationSettings
     @ObservedObject var service: IOSReadingService
     @ObservedObject var speaker: IOSSpeaker
 
     var body: some View {
         Group {
+            IOSBookLanguageMenuItems.explanationDisplayLanguages(document: document)
+            IOSBookLanguageMenuItems.explanationTargetLanguages(
+                settings: settings,
+                appLanguage: localization.appLanguage
+            )
             Button(BookL10n.string("action.explainSelection")) {
                 beginExplain(selectionOnly: true)
             }
@@ -186,11 +192,17 @@ struct IOSTranslationMenuItems: View {
     @ObservedObject var document: IOSDocument
     @ObservedObject var shell: IOSShellModel
     @ObservedObject var settings: IOSModelSettings
+    @ObservedObject var localization: IOSLocalizationSettings
     @ObservedObject var service: IOSReadingService
     @ObservedObject var speaker: IOSSpeaker
 
     var body: some View {
         Group {
+            IOSBookLanguageMenuItems.translationDisplayLanguages(document: document)
+            IOSBookLanguageMenuItems.translationTargetLanguages(
+                settings: settings,
+                appLanguage: localization.appLanguage
+            )
             Button(BookL10n.string("action.wordTranslation")) {
                 begin(paragraph: false)
             }

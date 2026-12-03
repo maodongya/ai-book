@@ -5,6 +5,7 @@ struct IOSTopCommandBar: View {
     @ObservedObject var shell: IOSShellModel
     @ObservedObject var document: IOSDocument
     @ObservedObject var settings: IOSModelSettings
+    @ObservedObject var localization: IOSLocalizationSettings
     @ObservedObject var service: IOSReadingService
     @ObservedObject var speaker: IOSSpeaker
     @ObservedObject var voice: IOSVoiceController
@@ -19,6 +20,7 @@ struct IOSTopCommandBar: View {
                     shell: shell,
                     document: document,
                     settings: settings,
+                    localization: localization,
                     service: service,
                     speaker: speaker,
                     showManual: $showManual,

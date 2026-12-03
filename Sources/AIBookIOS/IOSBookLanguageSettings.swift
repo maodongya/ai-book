@@ -10,14 +10,21 @@ struct IOSBookLanguageSettings: View {
 
     var body: some View {
         let _ = localization.localizationRevision
+        let _ = settings.bookLanguageRevision
         VStack(alignment: .leading, spacing: 12) {
-            Text(BookL10n.string("target.translation"))
+            Text(BookL10n.string("translation.target.title"))
                 .font(.subheadline.weight(.semibold))
             languageToggleGrid($translationLanguages) { saveTranslationLanguages() }
+            Text(BookL10n.string("translation.target.multiHint"))
+                .font(.footnote)
+                .foregroundStyle(IOSPaper.inkMuted)
 
-            Text(BookL10n.string("target.explanation"))
+            Text(BookL10n.string("explanation.target.title"))
                 .font(.subheadline.weight(.semibold))
             languageToggleGrid($explanationLanguages) { saveExplanationLanguages() }
+            Text(BookL10n.string("explanation.target.multiHint"))
+                .font(.footnote)
+                .foregroundStyle(IOSPaper.inkMuted)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(BookL10n.string("context.label.excerpt"))
@@ -30,6 +37,7 @@ struct IOSBookLanguageSettings: View {
         }
         .onAppear { reload() }
         .onChange(of: localization.appLanguage) { _, _ in reload() }
+        .onChange(of: settings.bookLanguageRevision) { _, _ in reload() }
     }
 
     private func languageToggleGrid(
@@ -57,15 +65,17 @@ struct IOSBookLanguageSettings: View {
     }
 
     private func reload() {
-        translationLanguages = TranslationTargetLanguageStore.loadSelection(appLanguage: localization.appLanguage)
-        explanationLanguages = ExplanationTargetLanguageStore.loadSelection(appLanguage: localization.appLanguage)
+        translationLanguages = settings.translationTargetLanguages(appLanguage: localization.appLanguage)
+        explanationLanguages = settings.explanationTargetLanguages(appLanguage: localization.appLanguage)
     }
 
     private func saveTranslationLanguages() {
         TranslationTargetLanguageStore.saveSelection(translationLanguages)
+        settings.bumpBookLanguageRevision()
     }
 
     private func saveExplanationLanguages() {
         ExplanationTargetLanguageStore.saveSelection(explanationLanguages)
+        settings.bumpBookLanguageRevision()
     }
 }

@@ -158,6 +158,24 @@ final class IOSDocument: ObservableObject {
         showActiveLanguage()
     }
 
+    /// 在已有讲解稿之间切换显示，并记住当前讲解语言（对齐 Mac）。
+    func showStoredExplanationLanguage(_ id: String) {
+        guard languages[id]?.explanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false else { return }
+        selectLanguage(id)
+        if let language = TranslationTargetLanguage(rawValue: id), language != .followAppLanguage {
+            ExplanationTargetLanguageStore.save(language)
+        }
+    }
+
+    /// 在已有译文之间切换显示，并记住当前译文语言。
+    func showStoredTranslationLanguage(_ id: String) {
+        guard languages[id]?.translation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false else { return }
+        selectLanguage(id)
+        if let language = TranslationTargetLanguage(rawValue: id), language != .followAppLanguage {
+            TranslationTargetLanguageStore.save(language)
+        }
+    }
+
     /// 追问结果接到讲解末尾，不覆盖上一段。
     func appendExplanation(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)

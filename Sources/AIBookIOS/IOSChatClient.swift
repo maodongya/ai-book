@@ -121,7 +121,9 @@ enum IOSChatClient {
             let body = String(data: data, encoding: .utf8) ?? ""
             throw Failure.http(body.isEmpty ? "HTTP \(http.statusCode)" : body)
         }
-        return try assistantText(from: data)
+        let text = try assistantText(from: data)
+        if Self.isAPIErrorPayload(text) { throw Failure.http(text) }
+        return text
     }
 
     @MainActor
@@ -132,18 +134,22 @@ enum IOSChatClient {
         maxTokens: Int,
         stream: Bool
     ) throws -> URLRequest {
-        let root = settings.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let configuration = settings.resolvedBookConfiguration
+        let root = configuration.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
             .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard let url = URL(string: root + "/chat/completions") else { throw Failure.badURL }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(
-            "Bearer \(settings.apiKey.trimmingCharacters(in: .whitespacesAndNewlines))",
-            forHTTPHeaderField: "Authorization"
-        )
+        let apiKey = LLMProfileStore.sanitizedKey(configuration.apiKey)
+        guard configuration.provider.requiresAPIKey == false || !apiKey.isEmpty else {
+            throw Failure.notConfigured
+        }
+        if !apiKey.isEmpty {
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        }
         let payload: [String: Any] = [
-            "model": settings.model.trimmingCharacters(in: .whitespacesAndNewlines),
+            "model": configuration.model.trimmingCharacters(in: .whitespacesAndNewlines),
             "messages": [
                 ["role": "system", "content": system],
                 ["role": "user", "content": user],
@@ -176,7 +182,20 @@ enum IOSChatClient {
         }
         let trimmed = accumulated.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw Failure.badResponse }
+        if Self.isAPIErrorPayload(trimmed) { throw Failure.http(trimmed) }
         return trimmed
+    }
+
+    /// 部分网关会把错误 JSON 当 200 正文返回；勿写回原文/讲解区。
+    static func isAPIErrorPayload(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.hasPrefix("{"),
+              let data = trimmed.data(using: .utf8),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let error = json["error"] as? [String: Any],
+              error["message"] != nil
+        else { return false }
+        return true
     }
 
     /// 解析 OpenAI 兼容 SSE 一行，供单测直接调用。

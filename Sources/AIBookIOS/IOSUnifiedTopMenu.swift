@@ -5,6 +5,7 @@ struct IOSUnifiedTopMenu: View {
     @ObservedObject var shell: IOSShellModel
     @ObservedObject var document: IOSDocument
     @ObservedObject var settings: IOSModelSettings
+    @ObservedObject var localization: IOSLocalizationSettings
     @ObservedObject var service: IOSReadingService
     @ObservedObject var speaker: IOSSpeaker
     @Binding var showManual: Bool
@@ -68,6 +69,7 @@ struct IOSUnifiedTopMenu: View {
                     document: document,
                     shell: shell,
                     settings: settings,
+                    localization: localization,
                     service: service,
                     speaker: speaker
                 )
@@ -78,6 +80,7 @@ struct IOSUnifiedTopMenu: View {
                     document: document,
                     shell: shell,
                     settings: settings,
+                    localization: localization,
                     service: service,
                     speaker: speaker
                 )

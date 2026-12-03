@@ -11,7 +11,11 @@ enum IOSLLMErrorMessage {
                 return BookL10n.string("help.configureBookLLM") // 非 HTTP 或空响应
             case .http(let body):
                 let lower = body.lowercased()
-                if lower.contains("api key") || lower.contains("unauthorized") || lower.contains("401") {
+                if lower.contains("api key")
+                    || lower.contains("unauthorized")
+                    || lower.contains("401")
+                    || lower.contains("authentication")
+                    || lower.contains("auth header") {
                     return BookL10n.string("help.configureBookLLM") // 密钥类错误统一引导设置
                 }
                 return body.isEmpty ? BookL10n.string("help.configureBookLLM") : body // 其余透出服务端正文

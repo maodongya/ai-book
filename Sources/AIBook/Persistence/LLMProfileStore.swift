@@ -22,7 +22,11 @@ enum LLMProfileStore {
     private static let scopedStorageKey = "aiBook.llmProfilesByScope"
 
     static func sanitizedKey(_ apiKey: String) -> String {
-        apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        var trimmed = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.lowercased().hasPrefix("bearer ") {
+            trimmed = String(trimmed.dropFirst(7)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return trimmed
     }
 
     /// 修 Qwen 档案后拼出发请求用的配置。

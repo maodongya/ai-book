@@ -96,6 +96,34 @@ final class IOSShellTests: XCTestCase {
         XCTAssertEqual(try IOSChatClient.assistantText(from: json), "明月")
     }
 
+    func testSanitizedKeyStripsBearerPrefix() {
+        XCTAssertEqual(
+            LLMProfileStore.sanitizedKey("Bearer sk-test"),
+            "sk-test"
+        )
+    }
+
+    func testAPIErrorPayloadDetected() {
+        let body = #"{"error":{"message":"Authentication Fails","type":"authentication_error"}}"#
+        XCTAssertTrue(IOSChatClient.isAPIErrorPayload(body))
+        XCTAssertFalse(IOSChatClient.isAPIErrorPayload("床前明月光"))
+    }
+
+    @MainActor
+    func testToggleTranslationTargetLanguageMatchesMacRules() {
+        let prior = TranslationTargetLanguageStore.loadSelection(appLanguage: .zhHans)
+        defer { TranslationTargetLanguageStore.saveSelection(prior) }
+        TranslationTargetLanguageStore.saveSelection([.zhHans, .en])
+        let settings = IOSModelSettings()
+        settings.toggleTranslationTargetLanguage(.en, appLanguage: .zhHans)
+        XCTAssertEqual(
+            settings.translationTargetLanguages(appLanguage: .zhHans).map(\.rawValue),
+            [TranslationTargetLanguage.zhHans.rawValue]
+        )
+        settings.toggleTranslationTargetLanguage(.en, appLanguage: .zhHans)
+        XCTAssertTrue(settings.translationTargetLanguages(appLanguage: .zhHans).contains(.en))
+    }
+
     /// 「全文讲解」在请求模型前就能对上本地口令。
     func testFullExplainPhraseMapsLocally() {
         let plan = OperationPhraseMatch.localPlan(for: "全文讲解", language: .zhHans)

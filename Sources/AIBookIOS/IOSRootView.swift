@@ -41,6 +41,7 @@ struct IOSRootView: View {
                         shell: shell,
                         document: document,
                         settings: settings,
+                        localization: localization,
                         service: service,
                         speaker: speaker,
                         voice: voice,
