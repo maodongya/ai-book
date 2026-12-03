@@ -11,6 +11,7 @@ struct IOSUnifiedTopMenu: View {
     @Binding var showManual: Bool
     @Binding var showPrivacy: Bool
     @State private var confirmNew = false
+    @State private var languageTargetPicker: IOSBookLanguageTargetKind?
 
     var body: some View {
         Menu {
@@ -28,6 +29,13 @@ struct IOSUnifiedTopMenu: View {
                 }
             }
             pageActionSection
+            if shell.page != .settings, shell.page != .reading {
+                Section(BookL10n.string("settings.tab.ai")) {
+                    IOSBookLanguageMenuItems.targetLanguageEntries { kind in
+                        languageTargetPicker = kind
+                    }
+                }
+            }
             Section(BookL10n.string("ios.menu.section.book")) {
                 IOSBookMenuItems(shell: shell, document: document, showManual: $showManual, showPrivacy: $showPrivacy)
             }
@@ -41,6 +49,13 @@ struct IOSUnifiedTopMenu: View {
         .frame(width: IOSLayout.topChromeHitSize, height: IOSLayout.topChromeHitSize)
         .contentShape(Rectangle())
         .accessibilityLabel(BookL10n.string("help.panelOverflow"))
+        .sheet(item: $languageTargetPicker) { kind in
+            IOSBookLanguageTargetPickerSheet(
+                kind: kind,
+                settings: settings,
+                localization: localization
+            )
+        }
         .confirmationDialog(BookL10n.string("action.newSource"), isPresented: $confirmNew, titleVisibility: .visible) {
             Button(BookL10n.string("action.newSource"), role: .destructive) {
                 document.newDocument() // 确认后才清掉未保存的原文
@@ -58,6 +73,7 @@ struct IOSUnifiedTopMenu: View {
                     document: document,
                     shell: shell,
                     settings: settings,
+                    localization: localization,
                     service: service,
                     speaker: speaker,
                     confirmNew: $confirmNew

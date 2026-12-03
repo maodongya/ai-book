@@ -43,27 +43,24 @@ enum IOSBookLanguageMenuItems {
         }
     }
 
+    /// 打开顶层 Sheet，可连续勾选多种目标语言后点「完成」（避免 Menu 点一项就关）。
     @ViewBuilder
-    static func explanationTargetLanguages(
-        settings: IOSModelSettings,
-        localization: IOSLocalizationSettings
-    ) -> some View {
-        IOSBookLanguageTargetSheetMenuButton(
-            kind: .explanation,
-            settings: settings,
-            localization: localization
-        )
+    static func openTranslationTargetLanguages(openPicker: @escaping (IOSBookLanguageTargetKind) -> Void) -> some View {
+        Button(BookL10n.string("translation.target.title")) {
+            openPicker(.translation)
+        }
     }
 
     @ViewBuilder
-    static func translationTargetLanguages(
-        settings: IOSModelSettings,
-        localization: IOSLocalizationSettings
-    ) -> some View {
-        IOSBookLanguageTargetSheetMenuButton(
-            kind: .translation,
-            settings: settings,
-            localization: localization
-        )
+    static func openExplanationTargetLanguages(openPicker: @escaping (IOSBookLanguageTargetKind) -> Void) -> some View {
+        Button(BookL10n.string("explanation.target.title")) {
+            openPicker(.explanation)
+        }
+    }
+
+    @ViewBuilder
+    static func targetLanguageEntries(openPicker: @escaping (IOSBookLanguageTargetKind) -> Void) -> some View {
+        openTranslationTargetLanguages(openPicker: openPicker)
+        openExplanationTargetLanguages(openPicker: openPicker)
     }
 }

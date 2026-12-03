@@ -1,9 +1,11 @@
 import SwiftUI
 
 /// 讲解或翻译的「目标语言」多选；每次点选立即写入 UserDefaults，与 Mac 设置页一致。
-enum IOSBookLanguageTargetKind {
+enum IOSBookLanguageTargetKind: Identifiable {
     case translation
     case explanation
+
+    var id: Self { self }
 
     var titleKey: String {
         switch self {
@@ -44,9 +46,6 @@ struct IOSBookLanguageTargetPicker: View {
                 .tint(IOSPaper.buttonFill)
                 .disabled(isOn && selected.count == 1)
             }
-            Text(BookL10n.string(kind.hintKey))
-                .font(.footnote)
-                .foregroundStyle(IOSPaper.inkMuted)
         }
     }
 
@@ -86,6 +85,8 @@ struct IOSBookLanguageTargetPickerSheet: View {
                         settings: settings,
                         localization: localization
                     )
+                } footer: {
+                    Text(BookL10n.string(kind.hintKey))
                 }
             }
             .scrollContentBackground(.hidden)
@@ -160,26 +161,5 @@ struct IOSBookLanguageTargetSummaryRow: View {
             languages = settings.explanationTargetLanguages(appLanguage: localization.appLanguage)
         }
         return languages.map(\.localizedName).joined(separator: " · ")
-    }
-}
-
-/// ⋯ 菜单里打开多选 sheet（避免 Menu 点一项就关闭、只能逐个添加）。
-struct IOSBookLanguageTargetSheetMenuButton: View {
-    let kind: IOSBookLanguageTargetKind
-    @ObservedObject var settings: IOSModelSettings
-    @ObservedObject var localization: IOSLocalizationSettings
-    @State private var showPicker = false
-
-    var body: some View {
-        Button(BookL10n.string(kind.titleKey)) {
-            showPicker = true
-        }
-        .sheet(isPresented: $showPicker) {
-            IOSBookLanguageTargetPickerSheet(
-                kind: kind,
-                settings: settings,
-                localization: localization
-            )
-        }
     }
 }
